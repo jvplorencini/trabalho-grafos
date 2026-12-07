@@ -1,0 +1,10 @@
+# A biblioteca de grafos usa apenas a biblioteca padrão do Python (3.9+).
+#
+# Desenvolvimento / testes:
+pytest>=7.0
+#
+# Opcional — somente se o grupo decidir usar numpy na matriz de adjacência:
+# numpy>=1.24
+#
+# A Etapa 2 (coleta no GitHub) usará um cliente HTTP; definir quando chegar lá, ex.:
+# requests>=2.31
