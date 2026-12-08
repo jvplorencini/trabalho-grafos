@@ -23,6 +23,8 @@ class AbstractGraph(ABC):
     """Grafo simples e direcionado. Vértices são inteiros em [0, numVertices - 1]."""
 
     def __init__(self, numVertices: int) -> None:
+        if isinstance(numVertices, bool) or not isinstance(numVertices, int):
+            raise TypeError("numVertices deve ser um inteiro")
         if numVertices < 0:
             raise ValueError("numVertices deve ser >= 0")
         self._numVertices = numVertices
@@ -35,7 +37,12 @@ class AbstractGraph(ABC):
     def _validateVertex(self, *vertices: int) -> None:
         """Garante que todos os índices estão em [0, numVertices - 1]."""
         for v in vertices:
-            if not isinstance(v, int) or not (0 <= v < self._numVertices):
+            # bool é subclasse de int em Python: rejeitar explicitamente True/False.
+            if (
+                isinstance(v, bool)
+                or not isinstance(v, int)
+                or not (0 <= v < self._numVertices)
+            ):
                 raise InvalidVertexError(
                     f"vértice {v!r} fora de [0, {self._numVertices - 1}]"
                 )
@@ -125,12 +132,16 @@ class AbstractGraph(ABC):
 
         Como o grafo é simples (sem laços nem arestas múltiplas), o número
         máximo de arestas é n*(n-1); atingi-lo equivale a estar completo.
+        Por vacuidade, grafos com 0 ou 1 vértice são completos (e também vazios).
         """
         n = self._numVertices
         return self._edgeCount == n * (n - 1)
 
     def isConnected(self) -> bool:
-        """Conectividade fraca: BFS ignorando a direção das arestas."""
+        """Conectividade fraca: BFS ignorando a direção das arestas.
+
+        Por convenção, grafos com 0 ou 1 vértice são considerados conexos.
+        """
         n = self._numVertices
         if n <= 1:
             return True
@@ -163,6 +174,10 @@ class AbstractGraph(ABC):
         n = self._numVertices
         if labels is None:
             labels = [str(i) for i in range(n)]
+        elif len(labels) != n:
+            raise ValueError(
+                f"labels deve ter {n} elementos (um por vértice), recebeu {len(labels)}"
+            )
 
         gexf = ET.Element(
             "gexf",
