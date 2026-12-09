@@ -65,7 +65,8 @@ repetir (ordem aleatória dos nós):
     para cada v:
         para cada u em vizinhos(v):      # união sem repetição
             votos[label[u]] += pesoNaoDirecionado(g, v, u)
-        label[v] = argmax(votos)         # empate → aleatório
+        se label[v] está entre os mais votados: mantém
+        senão: label[v] = sorteio entre os mais votados
 até nenhum nó mudar   (ou máx. de iterações)
 comunidades = grupos de nós com o mesmo label
 ```
@@ -77,6 +78,13 @@ comunidades = grupos de nós com o mesmo label
 **Complexidade:** O(k·E), quase linear → aguenta a rede grande.
 
 **Parâmetros a documentar:** vizinhança não-direcionada (pesos somados, sem repetição); update assíncrono; seed; critério de desempate.
+
+**Decisões da implementação** (`analise/label_propagation.py`):
+- Desempate: o rótulo atual é **mantido** se estiver entre os mais votados; senão sorteia-se um dos mais votados. Sem essa regra, um vértice empatado troca de lado a cada rodada e o algoritmo nunca para antes do limite. Garante o critério de parada do artigo (todo vértice tem um rótulo de peso máximo na vizinhança).
+- Nova ordem aleatória dos vértices a cada rodada; todos os sorteios usam `random.Random(seed)`. Padrão: `seed=42`, `maxIteracoes=100`.
+- Rótulos devolvidos renumerados para `0..k-1` na ordem de aparição (vértice 0 → comunidade 0).
+- `labelPropagationMelhorDe(g, seeds)` roda uma vez por seed e fica com a execução de maior modularidade.
+- Modularidade de grafo sem arestas (`m = 0`) é indefinida; por convenção retorna `0.0`.
 
 **Citação:** Raghavan, Albert & Kumara, *Near linear time algorithm to detect community structures in large-scale networks*, Phys. Rev. E 76, 036106 (2007).
 
