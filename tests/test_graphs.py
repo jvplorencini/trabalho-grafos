@@ -260,11 +260,17 @@ def test_mensagens_de_indice_invalido(graph_cls):
 def test_operacao_invalida_nao_altera_estado(graph_cls):
     g = graph_cls(3)
     g.addEdge(0, 1)
-    for operacao in (lambda: g.addEdge(1, 1), lambda: g.removeEdge(1, 0)):
-        with pytest.raises((SelfLoopError, EdgeNotFoundError)):
+    g.setEdgeWeight(0, 1, 7.0)
+    for operacao, erro in (
+        (lambda: g.addEdge(1, 1), SelfLoopError),
+        (lambda: g.removeEdge(1, 0), EdgeNotFoundError),
+        (lambda: g.addEdge(0, 5), InvalidVertexError),
+    ):
+        with pytest.raises(erro):
             operacao()
     assert g.getEdgeCount() == 1
     assert g.hasEdge(0, 1)
+    assert g.getEdgeWeight(0, 1) == 7.0
 
 
 def test_idempotencia_preserva_peso(graph_cls):
