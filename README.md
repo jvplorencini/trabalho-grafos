@@ -30,10 +30,13 @@ trabalho-grafos/
 │   ├── abstract_graph.py         # API comum + invariantes (template method) + export GEXF
 │   ├── adjacency_matrix_graph.py # representação por matriz
 │   └── adjacency_list_graph.py   # representação por listas (dict) + índice reverso
+├── coleta/                       # Etapa 2 — dados do GitHub
+│   └── coletor.py                # cliente GraphQL, paginação, rate limit, cache em dados/brutos/
 ├── app/
 │   └── demo.py                   # demonstração de toda a API nas duas representações
 ├── tests/
-│   └── test_graphs.py            # testes unitários (rodam nas duas representações)
+│   ├── test_graphs.py            # testes unitários (rodam nas duas representações)
+│   └── test_coletor.py           # testes do coletor (sem rede)
 ├── docs/                         # especificações de design (ler antes de implementar)
 │   ├── planejamento.md
 │   ├── especificacao-biblioteca.md
@@ -41,6 +44,7 @@ trabalho-grafos/
 │   └── especificacao-algoritmos.md
 ├── conftest.py                   # faz o pytest achar o pacote "grafos" a partir da raiz
 ├── requirements.txt
+├── .env.exemplo                  # modelo do .env com o GITHUB_TOKEN
 └── .gitignore
 ```
 
@@ -60,6 +64,48 @@ pytest -q
 # demonstração (grava os .gexf em saida/)
 python -m app.demo
 ```
+
+### Coleta dos dados do GitHub (Etapa 2)
+
+Repositório **scikit-learn/scikit-learn**, período **2025-12-01 a 2026-11-30**
+(`2025-12-01T00:00:00Z <= timestamp < 2026-12-01T00:00:00Z`). Só biblioteca padrão.
+
+1. Crie um token em <https://github.com/settings/tokens>: um token clássico sem
+   nenhum escopo marcado ou um fine-grained somente leitura bastam (os dados são públicos).
+2. `cp .env.exemplo .env` e preencha `GITHUB_TOKEN=...`. O `.env` está no
+   `.gitignore`: **nunca** commite o token. A variável de ambiente `GITHUB_TOKEN`,
+   se definida, tem precedência sobre o `.env`.
+3. Rode da raiz do repositório:
+
+```bash
+python -m coleta.coletor                 # issues e PRs → dados/brutos/
+python -m coleta.coletor --tipos issues  # só uma parte
+python -m coleta.coletor --refazer       # apaga o cache (dos --tipos pedidos) e coleta do zero
+python -m coleta.coletor --help          # demais opções (período, pasta, tamanho da página)
+```
+
+- **Cache e retomada:** cada página é gravada em `dados/brutos/{issues,pulls}/pagina_NNNNN.json`
+  assim que fica completa. Se a coleta parar (rate limit, rede, Ctrl+C), rodar de
+  novo continua da última página. Com tudo coletado, rodar de novo não baixa nada
+  (o token continua obrigatório; nos PRs, se a última execução parou no limite de
+  revarreduras, ela faz novas revarreduras). `dados/brutos/meta.json` guarda
+  repositório, período e quando cada parte terminou; páginas sem `meta.json` são recusadas
+  (use `--refazer`).
+- **Rate limit:** espera sozinha o reset quando restam menos de 100 pontos, e respeita
+  `Retry-After` / limites secundários. Erros de rede, HTTP 5xx, timeouts do GraphQL e
+  respostas parciais são repetidos com espera exponencial; se persistem, a página é
+  reduzida até 1 item (e volta a crescer na página seguinte). Respostas parciais com
+  erro permanente (`NOT_FOUND`, `FORBIDDEN`) são aceitas sem repetir. Um erro que resiste até isso fica registrado no campo `erros`
+  da página e em `paginas_com_erros` do `meta.json` (e no log), nunca some em silêncio.
+- **PRs atualizados durante a coleta:** depois da passada principal, o coletor faz
+  revarreduras rápidas do topo da lista até não achar PR novo/alterado. Um PR pode
+  então aparecer em mais de uma página: fique com a **última** ocorrência de cada `id`.
+- **O que é coletado:** issues (comentários + eventos de fechamento) e PRs
+  (comentários da conversa + reviews + evento de merge), com `login` e
+  `__typename` de cada ator (para filtrar bots). O bruto **não é filtrado**: bots,
+  contas excluídas (`author: null`), self-interações e o recorte exato do período
+  ficam para a normalização (#8). Detalhes das escolhas na docstring de `coleta/coletor.py`.
+- Para ler o cache em Python: `coleta.coletor.carregarBrutos("issues")` / `("pulls")`.
 
 ## Decisões de implementação (Etapa 1)
 
