@@ -244,6 +244,19 @@ def test_indice_invalido_em_toda_a_api(graph_cls, operacao):
         operacao(g)
 
 
+def test_mensagens_de_indice_invalido(graph_cls):
+    """Erro de tipo e erro de intervalo têm mensagens diferentes."""
+    g = graph_cls(3)
+    with pytest.raises(InvalidVertexError, match="deve ser int"):
+        g.addEdge(True, 2)          # True == 1 está no intervalo, mas é bool
+    with pytest.raises(InvalidVertexError, match="deve ser int"):
+        g.hasEdge(0, 1.0)
+    with pytest.raises(InvalidVertexError, match=r"fora de \[0, 2\]"):
+        g.addEdge(0, 3)
+    with pytest.raises(InvalidVertexError, match="não tem vértices"):
+        graph_cls(0).getVertexWeight(0)
+
+
 def test_operacao_invalida_nao_altera_estado(graph_cls):
     g = graph_cls(3)
     g.addEdge(0, 1)

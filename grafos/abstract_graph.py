@@ -38,11 +38,15 @@ class AbstractGraph(ABC):
         """Garante que todos os índices estão em [0, numVertices - 1]."""
         for v in vertices:
             # bool é subclasse de int em Python: rejeitar explicitamente True/False.
-            if (
-                isinstance(v, bool)
-                or not isinstance(v, int)
-                or not (0 <= v < self._numVertices)
-            ):
+            if isinstance(v, bool) or not isinstance(v, int):
+                raise InvalidVertexError(
+                    f"vértice deve ser int (não bool), recebeu {v!r}"
+                )
+            if not (0 <= v < self._numVertices):
+                if self._numVertices == 0:
+                    raise InvalidVertexError(
+                        f"vértice {v!r} inválido: o grafo não tem vértices"
+                    )
                 raise InvalidVertexError(
                     f"vértice {v!r} fora de [0, {self._numVertices - 1}]"
                 )
