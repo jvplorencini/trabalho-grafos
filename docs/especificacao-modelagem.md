@@ -35,7 +35,7 @@ PR é um tipo de issue no GitHub; os endpoints se sobrepõem. Separe por fonte e
 - **Grafo 2** ← evento de **fechamento de issue** (`ClosedEvent` da timeline; ator = quem fechou). Peso 3. Ao coletar fechamentos, filtrar **só issues verdadeiras** — PR também é "issue" na API, e um PR mesclado dispara um `closed` que deve ir pro Grafo 3 (merge), **não** pro Grafo 2.
 - **Grafo 3** ← *review submissions* (objeto review, qualquer estado) peso 4 **e** merges peso 5.
 - **Dedup:** comentários inline de um review pertencem ao review (Grafo 3), **não** contam de novo como comentários do Grafo 1. Deduplicar por `id`.
-- Issue reaberta/fechada várias vezes: contar **uma vez por par `(fechador, autor)`** (decisão).
+- Issue reaberta/fechada várias vezes: contar **uma vez por `(issue, fechador)`** (decisão). Quem fecha duas issues diferentes do mesmo autor conta duas vezes.
 - Review com vários estados do mesmo revisor no mesmo PR: cada review submetido acumula peso 4.
 
 ## Casos especiais
