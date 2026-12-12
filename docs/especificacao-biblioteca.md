@@ -53,16 +53,18 @@ Métodos em `camelCase` (nomes literais do enunciado). "Camada" indica onde o m�
 | `getSuccessors` (auxiliar) | **abstrato** |
 | `getPredecessors` (auxiliar) | **abstrato** |
 
-`getSuccessors` / `getPredecessors` retornam a lista (iterável) de índices dos vizinhos. Não estão na API obrigatória, mas são necessários para `isConnected`, `exportToGEPHI` e os algoritmos da Etapa 2. Adicionar é permitido; proibido é substituir a biblioteca por uma externa.
+`getSuccessors` / `getPredecessors` retornam uma `list` de índices dos vizinhos **em ordem crescente** (decisão: as duas representações devolvem exatamente a mesma lista, e a exportação GEXF sai idêntica; na lista de adjacência isso exige `sorted(...)`). Não estão na API obrigatória, mas são necessários para `isConnected`, `exportToGEPHI` e os algoritmos da Etapa 2. Adicionar é permitido; proibido é substituir a biblioteca por uma externa.
 
 ## Invariantes (viram testes unitários)
 
 - `addEdge` **idempotente** (não duplica).
 - Laço `(u, u)` → `SelfLoopError`.
-- Índice inválido → `InvalidVertexError`.
+- Índice inválido (fora de `[0, n-1]` ou não inteiro — inclusive `bool`, que em Python é subclasse de `int`) → `InvalidVertexError`.
+- Construtor: `numVertices` não inteiro → `TypeError`; negativo → `ValueError`.
 - Consultar/definir peso de aresta inexistente → `EdgeNotFoundError`.
 - `removeEdge` de aresta inexistente → **`EdgeNotFoundError`** (decisão: alinhado a "operações inconsistentes lançam exceção"; `addEdge` é idempotente, `removeEdge` não é).
-- Contadores consistentes após toda operação.
+- Contadores consistentes após toda operação; operação que lança exceção não altera o estado.
+- `addEdge` repetido não altera o peso já definido; remover e reinserir volta o peso ao default.
 
 ## Representações
 
@@ -90,6 +92,7 @@ Métodos em `camelCase` (nomes literais do enunciado). "Camada" indica onde o m�
 - `isDivergent` / `isConvergent`: duas arestas **existentes e distintas** com mesma origem / mesmo destino (decisão: exigir `(u1,v1) != (u2,v2)`).
 - `isIncident(u,v,x)`: aresta `(u,v)` existe e `x ∈ {u, v}`.
 - `isCompleteGraph`: para todo par distinto, exige `(u,v)` **e** `(v,u)` — equivalente a `getEdgeCount == n*(n-1)` (grafo simples, sem laços).
+- Grafos com 0 ou 1 vértice: `isConnected()` e `isCompleteGraph()` retornam `True` (vacuidade); com 0 vértices o grafo é ao mesmo tempo vazio e completo.
 - `isConnected`: conectividade **fraca** — BFS/DFS a partir de 0 tratando vizinhança como `getSuccessors(u) ∪ getPredecessors(u)`; conexo sse alcança os `n` vértices.
 
 ## Exportação para Gephi (GEXF)
@@ -104,6 +107,7 @@ Assinatura (default opcional preserva a assinatura obrigatória):
 ```python
 def exportToGEPHI(self, path: str, labels: list[str] | None = None) -> None:
     # labels[i] = rótulo do vértice i; se None, usa o índice.
+    # len(labels) != numVertices -> ValueError.
 ```
 Gerar com `xml.etree.ElementTree` (stdlib — escape de XML grátis). Namespace: `http://www.gexf.net/1.2draft`, `version="1.2"` (amplo suporte no Gephi). **A confirmar:** usar 1.3 se o Gephi do grupo exigir.
 
