@@ -6,5 +6,4 @@ pytest>=7.0
 # Opcional — somente se o grupo decidir usar numpy na matriz de adjacência:
 # numpy>=1.24
 #
-# A Etapa 2 (coleta no GitHub) usará um cliente HTTP; definir quando chegar lá, ex.:
-# requests>=2.31
+# A coleta da Etapa 2 (coleta/coletor.py) usa só urllib da biblioteca padrão.

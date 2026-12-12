@@ -14,6 +14,13 @@ env/
 .idea/
 .vscode/
 
-# Segredos (token do GitHub na Etapa 2) e cache de coleta
+# Segredos (token do GitHub na Etapa 2)
 .env
-dados/
+
+# Dados da coleta: os brutos ficam fora; interacoes.csv e coleta_meta.json
+# entram no repositório para reproduzir sem token (docs/contrato-etapa2.md).
+# Precisa ser dados/* e não dados/: o git não "des-ignora" arquivos dentro
+# de uma pasta ignorada.
+dados/*
+!dados/interacoes.csv
+!dados/coleta_meta.json
