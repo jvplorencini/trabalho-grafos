@@ -259,8 +259,14 @@ def pageRank(
 ) -> list[float]:
     """pr[v] = PageRank de v; sum(pr) ≈ 1. ponderado=False trata todo peso como 1."""
 
+def pageRankDetalhado(g, d=0.85, epsilon=1e-8, maxIteracoes=100, ponderado=True) -> ResultadoPageRank
+    # ResultadoPageRank(valores: list[float], iteracoes: int, convergiu: bool)
+
 def grafoReverso(g: AbstractGraph) -> AbstractGraph:
     """Mesma classe e pesos, com todas as arestas invertidas (para os gatekeepers)."""
+
+def ranking(valores: list[float], k: int | None = None) -> list[int]:
+    """Vértices do maior para o menor valor (top-k); empate pelo menor índice."""
 ```
 
 ### Label Propagation (João, `analise/label_propagation.py`, PR #18)
