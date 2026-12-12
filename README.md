@@ -175,23 +175,22 @@ Legenda: ⬜ a fazer · 🔎 em revisão · ✅ concluído.
 | Issue | Entrega | Responsável | Arquivos | Status |
 |---|---|---|---|---|
 | #2 | Matriz de adjacência | André | `grafos/adjacency_matrix_graph.py` | ✅ PR #19 |
-| #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | ⬜ |
+| #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | 🔎 PR #25 |
 | #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | ✅ PR #1 |
 | #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ⬜ |
 | #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | André | — | ⬜ |
 
-Os testes da lista (e os da Etapa 2 que rodam nas duas representações) **só passam
-depois que `AdjacencyListGraph` for implementada**; os da matriz já passam.
+Com a matriz e a lista implementadas, os testes passam nas duas representações.
 
 **André — `AdjacencyListGraph`** (substituir cada `raise NotImplementedError`):
-- [ ] `_putEdge` / `_deleteEdge`: manter `_adj` **e** `_pred` consistentes.
-- [ ] `getVertexOutDegree` / `getVertexInDegree` em O(1) (`len`).
-- [ ] `getSuccessors` / `getPredecessors`: devolver **ordenado** (`sorted(...)`), para
+- [x] `_putEdge` / `_deleteEdge`: manter `_adj` **e** `_pred` consistentes.
+- [x] `getVertexOutDegree` / `getVertexInDegree` em O(1) (`len`).
+- [x] `getSuccessors` / `getPredecessors`: devolver **ordenado** (`sorted(...)`), para
   coincidir com a matriz. Sem `sorted` falham `test_sucessores_predecessores_ordenados`
   e `test_equivalencia_export` (que compara os dois `.gexf` byte a byte).
-- [ ] `getEdgeWeight` / `setEdgeWeight`: `EdgeNotFoundError` se a aresta não existe;
+- [x] `getEdgeWeight` / `setEdgeWeight`: `EdgeNotFoundError` se a aresta não existe;
   guardar o peso como `float`.
-- [ ] Métodos públicos validam índices (`self._validateVertex`) → `InvalidVertexError`.
+- [x] Métodos públicos validam índices (`self._validateVertex`) → `InvalidVertexError`.
 
 **Fechamento da Etapa 1 (todos):**
 - [ ] `pytest -q` todo verde e `python -m app.demo` rodando sem erro.
