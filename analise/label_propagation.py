@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import random
 from collections import defaultdict
+from dataclasses import dataclass
 
 from grafos import AbstractGraph
 
@@ -68,6 +69,22 @@ def vizinhancaPonderada(g: AbstractGraph) -> list[dict[int, float]]:
 # ---------------------------------------------------------------------- #
 # Label Propagation
 # ---------------------------------------------------------------------- #
+@dataclass(frozen=True)
+class ResultadoLPA:
+    """Resultado completo de uma execução do Label Propagation.
+
+    rotulos   -- rotulos[v] = comunidade de v (renumerados para 0..k-1).
+    rodadas   -- quantas rodadas (passadas por todos os vértices) foram feitas,
+                 incluindo a última, em que nada mudou, se houve convergência.
+    convergiu -- True se parou porque uma rodada inteira não mudou nenhum
+                 rótulo; False se parou por atingir maxIteracoes.
+    """
+
+    rotulos: list[int]
+    rodadas: int
+    convergiu: bool
+
+
 def labelPropagation(
     g: AbstractGraph, seed: int = 42, maxIteracoes: int = 100
 ) -> list[int]:
@@ -78,8 +95,16 @@ def labelPropagation(
     comunidade 0), para o resultado não depender dos índices internos.
 
     Para quando uma rodada inteira não muda nenhum rótulo, ou ao atingir
-    maxIteracoes rodadas.
+    maxIteracoes rodadas. Para saber qual dos dois aconteceu, use
+    labelPropagationDetalhado.
     """
+    return labelPropagationDetalhado(g, seed, maxIteracoes).rotulos
+
+
+def labelPropagationDetalhado(
+    g: AbstractGraph, seed: int = 42, maxIteracoes: int = 100
+) -> ResultadoLPA:
+    """Igual a labelPropagation, mas informa também rodadas e convergência."""
     if maxIteracoes < 1:
         raise ValueError("maxIteracoes deve ser >= 1")
     n = g.getVertexCount()
@@ -88,7 +113,10 @@ def labelPropagation(
     rotulo = list(range(n))  # cada vértice começa na própria comunidade
     ordem = list(range(n))
 
-    for _ in range(maxIteracoes):
+    rodadas = 0
+    convergiu = False
+    while rodadas < maxIteracoes:
+        rodadas += 1
         rng.shuffle(ordem)
         mudou = False
         for v in ordem:
@@ -106,9 +134,10 @@ def labelPropagation(
             rotulo[v] = rng.choice(melhores)
             mudou = True
         if not mudou:
+            convergiu = True
             break
 
-    return _renumerar(rotulo)
+    return ResultadoLPA(_renumerar(rotulo), rodadas, convergiu)
 
 
 def labelPropagationMelhorDe(
@@ -117,8 +146,10 @@ def labelPropagationMelhorDe(
     """Roda o LPA para cada seed e devolve (rotulos, modularidade, seed) da
     execução de maior modularidade. Em empate, fica a primeira seed da lista.
 
-    O LPA não é determinístico entre seeds; rodar várias vezes e escolher pela
-    modularidade é a prática recomendada pelos autores.
+    O LPA dá soluções diferentes conforme a seed. Raghavan et al. (2007)
+    propõem agregar várias execuções (juntar os vértices que ficam na mesma
+    comunidade em todas); aqui optamos por ficar com a execução de maior
+    modularidade, critério usado na literatura para comparar partições.
     """
     if not seeds:
         raise ValueError("informe ao menos uma seed")

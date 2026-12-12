@@ -13,6 +13,7 @@ import pytest
 from analise import (
     comunidades,
     labelPropagation,
+    labelPropagationDetalhado,
     labelPropagationMelhorDe,
     modularidade,
     pesoNaoDirecionado,
@@ -217,6 +218,42 @@ def test_converge_com_empate(graph_cls, seed):
     assert len(resultados) == 1
     # o vértice 2 fica de um lado ou do outro (comunidades: maior primeiro)
     assert comunidades(list(resultados.pop())) in ([[0, 1, 2], [3, 4]], [[2, 3, 4], [0, 1]])
+
+
+# ---------------------------------------------------------------------- #
+# labelPropagationDetalhado (rodadas e convergência)
+# ---------------------------------------------------------------------- #
+@pytest.mark.parametrize("seed", SEEDS[:5])
+def test_detalhado_tem_os_mesmos_rotulos(graph_cls, seed):
+    g = _grafoAleatorio(graph_cls, 30, 0.1, seed=seed)
+    r = labelPropagationDetalhado(g, seed=seed)
+    assert r.rotulos == labelPropagation(g, seed=seed)
+
+
+def test_detalhado_sem_arestas_converge_na_primeira_rodada(graph_cls):
+    r = labelPropagationDetalhado(graph_cls(4))
+    assert r.convergiu
+    assert r.rodadas == 1
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_detalhado_duas_cliques_converge(graph_cls, seed):
+    r = labelPropagationDetalhado(_duasCliques(graph_cls), seed=seed)
+    assert r.convergiu
+    assert 2 <= r.rodadas < 100      # ao menos uma rodada que muda + uma que confirma
+
+
+def test_detalhado_para_no_limite_sem_convergir(graph_cls):
+    """Com uma única rodada, há rótulos mudando e não sobra rodada para confirmar."""
+    r = labelPropagationDetalhado(_duasCliques(graph_cls), seed=0, maxIteracoes=1)
+    assert not r.convergiu
+    assert r.rodadas == 1
+
+
+def test_detalhado_rodadas_nunca_passam_do_limite(graph_cls):
+    g = _grafoAleatorio(graph_cls, 30, 0.1, seed=3)
+    for limite in (1, 2, 3, 50):
+        assert labelPropagationDetalhado(g, seed=1, maxIteracoes=limite).rodadas <= limite
 
 
 def test_max_iteracoes_invalido(graph_cls):
