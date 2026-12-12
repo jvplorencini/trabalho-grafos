@@ -11,12 +11,15 @@ Biblioteca própria de grafos + análise de rede de colaboração do GitHub
 
 | Integrante | GitHub | Etapa 1 | Etapa 2 |
 |---|---|---|---|
-| **André** | `Aklages` | `AdjacencyMatrixGraph` | coleta dos dados do GitHub, normalização e filtros |
-| **Filipe** | `fillmello` | `AdjacencyListGraph` | construção dos grafos, PageRank, conferência no Gephi |
-| **João Vitor** | `jvplorencini` | validações da base, demonstração, testes, documentação | Label Propagation, aplicação de terminal, empacotamento da entrega |
+| **André** | `Aklages` | `AdjacencyMatrixGraph`, `AdjacencyListGraph`, conferência no Gephi | coleta dos dados do GitHub, normalização e filtros |
+| **Filipe** | `fillmello` | — | — |
+| **João Vitor** | `jvplorencini` | validações da base, demonstração, testes, documentação | construção dos grafos, PageRank, Label Propagation, aplicação de terminal, empacotamento da entrega |
 
 Análise dos resultados, relatório e apresentação são de todos. O relatório final
 deve explicitar a contribuição individual de cada um.
+
+> As tarefas individuais do Filipe (#3, #6, #9, #10) foram repartidas: #3 e #6 com
+> o André; #9 e #10 com o João Vitor.
 
 O andamento de cada tarefa fica nas *issues* do repositório e no quadro do GitHub
 Projects **Trabalho Grafos** (colunas Backlog → Ready → In progress → In review → Done).
@@ -32,16 +35,22 @@ trabalho-grafos/
 │   └── adjacency_list_graph.py   # representação por listas (dict) + índice reverso
 ├── coleta/                       # Etapa 2 — dados do GitHub
 │   └── coletor.py                # cliente GraphQL, paginação, rate limit, cache em dados/brutos/
+├── analise/                      # Etapa 2 — algoritmos (sem bibliotecas de grafos)
+│   ├── pagerank.py               # PageRank ponderado, grafo reverso, ranking top-k
+│   └── label_propagation.py      # Label Propagation ponderado + modularidade Q
 ├── app/
 │   └── demo.py                   # demonstração de toda a API nas duas representações
 ├── tests/
 │   ├── test_graphs.py            # testes unitários (rodam nas duas representações)
-│   └── test_coletor.py           # testes do coletor (sem rede)
+│   ├── test_coletor.py           # testes do coletor (sem rede)
+│   ├── test_pagerank.py          # testes do PageRank
+│   └── test_label_propagation.py # testes do Label Propagation e da modularidade
 ├── docs/                         # especificações de design (ler antes de implementar)
 │   ├── planejamento.md
 │   ├── especificacao-biblioteca.md
 │   ├── especificacao-modelagem.md
-│   └── especificacao-algoritmos.md
+│   ├── especificacao-algoritmos.md
+│   └── contrato-etapa2.md        # interfaces entre as partes da Etapa 2
 ├── conftest.py                   # faz o pytest achar o pacote "grafos" a partir da raiz
 ├── requirements.txt
 ├── .env.exemplo                  # modelo do .env com o GITHUB_TOKEN
@@ -107,6 +116,23 @@ python -m coleta.coletor --help          # demais opções (período, pasta, tam
   ficam para a normalização (#8). Detalhes das escolhas na docstring de `coleta/coletor.py`.
 - Para ler o cache em Python: `coleta.coletor.carregarBrutos("issues")` / `("pulls")`.
 
+### Algoritmos (Etapa 2)
+
+Implementados do zero sobre a API da biblioteca; recebem qualquer `AbstractGraph` e
+devolvem listas indexadas pelo vértice. Decisões em
+[`docs/especificacao-algoritmos.md`](docs/especificacao-algoritmos.md).
+
+```python
+from analise import pageRank, grafoReverso, ranking, labelPropagation, modularidade, comunidades
+
+pr = pageRank(g)                       # ponderado; ponderado=False para comparar
+top10 = ranking(pr, 10)                # índices dos 10 maiores
+gatekeepers = ranking(pageRank(grafoReverso(g)), 10)
+rotulos = labelPropagation(g, seed=42)
+q = modularidade(g, rotulos)
+grupos = comunidades(rotulos)          # listas de vértices, da maior para a menor
+```
+
 ## Decisões de implementação (Etapa 1)
 
 Detalhes em [`docs/especificacao-biblioteca.md`](docs/especificacao-biblioteca.md). Resumo:
@@ -148,25 +174,16 @@ Legenda: ⬜ a fazer · 🔎 em revisão · ✅ concluído.
 
 | Issue | Entrega | Responsável | Arquivos | Status |
 |---|---|---|---|---|
-| #2 | Matriz de adjacência | André | `grafos/adjacency_matrix_graph.py` | ⬜ |
-| #3 | Lista de adjacência | Filipe | `grafos/adjacency_list_graph.py` | ⬜ |
-| #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | 🔎 PR #1 |
+| #2 | Matriz de adjacência | André | `grafos/adjacency_matrix_graph.py` | ✅ PR #19 |
+| #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | ⬜ |
+| #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | ✅ PR #1 |
 | #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ⬜ |
-| #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | Filipe | — | ⬜ |
+| #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | André | — | ⬜ |
 
-A demonstração e boa parte dos testes **só passam depois que as duas classes
-concretas forem implementadas** (os testes já descrevem o comportamento esperado).
+Os testes da lista (e os da Etapa 2 que rodam nas duas representações) **só passam
+depois que `AdjacencyListGraph` for implementada**; os da matriz já passam.
 
-**André — `AdjacencyMatrixGraph`** (substituir cada `raise NotImplementedError`):
-- [ ] `_putEdge` / `_deleteEdge`: atualizar `_adj` (existência) e `_w` (peso) juntos;
-  ao remover, zerar o peso.
-- [ ] `getVertexOutDegree` (linha `u`) e `getVertexInDegree` (coluna `u`).
-- [ ] `getSuccessors` / `getPredecessors`: listas em ordem crescente de índice.
-- [ ] `getEdgeWeight` / `setEdgeWeight`: `EdgeNotFoundError` se a aresta não existe;
-  guardar o peso como `float`.
-- [ ] Métodos públicos validam índices (`self._validateVertex`) → `InvalidVertexError`.
-
-**Filipe — `AdjacencyListGraph`** (substituir cada `raise NotImplementedError`):
+**André — `AdjacencyListGraph`** (substituir cada `raise NotImplementedError`):
 - [ ] `_putEdge` / `_deleteEdge`: manter `_adj` **e** `_pred` consistentes.
 - [ ] `getVertexOutDegree` / `getVertexInDegree` em O(1) (`len`).
 - [ ] `getSuccessors` / `getPredecessors`: devolver **ordenado** (`sorted(...)`), para
@@ -185,15 +202,15 @@ concretas forem implementadas** (os testes já descrevem o comportamento esperad
 ### Etapa 2
 
 Especificações: `docs/especificacao-modelagem.md` e `docs/especificacao-algoritmos.md`.
-Interfaces entre as partes: `docs/contrato-etapa2.md` (proposta em discussão no PR #17).
+Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 
 | Issue | Tarefa | Responsável | Status |
 |---|---|---|---|
-| #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ⬜ |
+| #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ✅ PR #20 |
 | #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ⬜ |
-| #9 | Construção dos 4 grafos (`addOrAccumulate`) + exportação para o Gephi com os logins | Filipe | ⬜ |
-| #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | Filipe | ⬜ |
-| #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | 🔎 PR #18 |
+| #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ⬜ |
+| #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
+| #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |
 | #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ⬜ |
 | #13 | Análise: tabelas, gráficos e visualizações no Gephi | todos | ⬜ |
 | #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | todos | ⬜ |
@@ -204,11 +221,16 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (proposta em discussão no
 
 O histórico é usado para avaliar a contribuição individual — façam commits
 **reais e distribuídos** por todos os integrantes (nada de um único "dump").
-Fluxo sugerido: uma branch e um PR por tarefa, revisado por outro integrante.
+Fluxo combinado: uma branch e um PR por tarefa, **sempre com base no `main`**. Para
+adiantar o projeto, os PRs são mergeados sem revisão individual; haverá uma revisão
+geral no fim.
 
 ```bash
-git switch -c etapa1/<tarefa>
+git switch main && git pull
+git switch -c etapa2/<tarefa>
 git add <arquivos-da-tarefa>
 git commit -m "..."
-git push -u origin etapa1/<tarefa>
+git push -u origin etapa2/<tarefa>
+gh pr create --base main --fill
+gh pr merge --merge --delete-branch   # apaga a branch no GitHub e na máquina
 ```
