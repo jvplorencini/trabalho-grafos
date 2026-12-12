@@ -17,6 +17,7 @@ from grafos import (
     AdjacencyListGraph,
     AdjacencyMatrixGraph,
     EdgeNotFoundError,
+    GraphError,
     InvalidVertexError,
     SelfLoopError,
 )
@@ -463,7 +464,10 @@ def test_equivalencia_sequencia_mista():
                 else:
                     g.setVertexWeight(u, v / 2)
                 resultados.append(None)
-            except Exception as e:  # as duas devem falhar do mesmo jeito
+            except GraphError as e:
+                # erro esperado da API (laço, aresta inexistente...): as duas
+                # classes devem falhar do mesmo jeito. Qualquer outra exceção
+                # é bug e não é capturada, para derrubar o teste.
                 resultados.append(type(e))
         assert resultados[0] == resultados[1], (op, u, v)
         assert _estado(gm) == _estado(gl)
