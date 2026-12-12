@@ -124,9 +124,8 @@ concretas forem implementadas** (os testes já descrevem o comportamento esperad
 - [ ] `_putEdge` / `_deleteEdge`: manter `_adj` **e** `_pred` consistentes.
 - [ ] `getVertexOutDegree` / `getVertexInDegree` em O(1) (`len`).
 - [ ] `getSuccessors` / `getPredecessors`: devolver **ordenado** (`sorted(...)`), para
-  coincidir com a matriz. Atenção: a dica no `TODO` do arquivo (`list(_adj[u].keys())`)
-  está desatualizada — sem `sorted` falham `test_sucessores_predecessores_ordenados` e
-  `test_equivalencia_export` (que compara os dois `.gexf` byte a byte).
+  coincidir com a matriz. Sem `sorted` falham `test_sucessores_predecessores_ordenados`
+  e `test_equivalencia_export` (que compara os dois `.gexf` byte a byte).
 - [ ] `getEdgeWeight` / `setEdgeWeight`: `EdgeNotFoundError` se a aresta não existe;
   guardar o peso como `float`.
 - [ ] Métodos públicos validam índices (`self._validateVertex`) → `InvalidVertexError`.

@@ -246,11 +246,18 @@ class AbstractGraph(ABC):
 
     @abstractmethod
     def getSuccessors(self, u: int) -> list[int]:
-        """Lista de índices v tais que existe a aresta (u, v)."""
+        """Lista de índices v tais que existe a aresta (u, v), em ordem crescente.
+
+        A ordem faz parte do contrato: as duas representações devolvem
+        exatamente a mesma lista, e por isso a exportação GEXF sai idêntica.
+        """
 
     @abstractmethod
     def getPredecessors(self, u: int) -> list[int]:
-        """Lista de índices w tais que existe a aresta (w, u)."""
+        """Lista de índices w tais que existe a aresta (w, u), em ordem crescente.
+
+        A ordem faz parte do contrato (ver getSuccessors).
+        """
 
     @abstractmethod
     def getEdgeWeight(self, u: int, v: int) -> float:
