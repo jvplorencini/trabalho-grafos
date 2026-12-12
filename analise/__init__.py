@@ -10,14 +10,26 @@ from .label_propagation import (
     pesoNaoDirecionado,
     vizinhancaPonderada,
 )
+from .pagerank import (
+    ResultadoPageRank,
+    grafoReverso,
+    pageRank,
+    pageRankDetalhado,
+    ranking,
+)
 
 __all__ = [
     "ResultadoLPA",
+    "ResultadoPageRank",
     "comunidades",
+    "grafoReverso",
     "labelPropagation",
     "labelPropagationDetalhado",
     "labelPropagationMelhorDe",
     "modularidade",
+    "pageRank",
+    "pageRankDetalhado",
     "pesoNaoDirecionado",
+    "ranking",
     "vizinhancaPonderada",
 ]

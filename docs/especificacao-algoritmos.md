@@ -46,6 +46,16 @@ repetir:
 
 **Parâmetros a documentar:** `d = 0.85`; `epsilon = 1e-8`; tratamento de dangling; rodar versão **ponderada vs não-ponderada** (responde "como a ponderação altera os resultados").
 
+**Decisões da implementação** (`analise/pagerank.py`):
+- Iteração de potência a partir de `1/N`; padrões `d = 0.85`, `epsilon = 1e-8`, `maxIteracoes = 100`; parada pela diferença L1.
+- As transições `w(u,v)/Wout[u]` são pré-calculadas **uma vez**, percorrendo as arestas com `getSuccessors`. Assim cada iteração custa O(V + E) também na matriz (onde `getPredecessors` é O(V) por chamada).
+- *Dangling* (`Wout = 0`, inclusive quando todas as saídas têm peso 0) distribui o PageRank igualmente entre todos os vértices.
+- `ponderado=False` trata todo peso como 1. Pesos negativos são rejeitados (`ValueError`).
+- `pageRankDetalhado(g, ...)` devolve também quantas iterações foram feitas e se convergiu — reportar no relatório.
+- `grafoReverso(g)` devolve um grafo novo, da mesma classe, com as arestas invertidas e os mesmos pesos (arestas e vértices).
+- `ranking(valores, k)` dá o top-k em ordem decrescente; empate pelo menor índice (resultado determinístico).
+- Grafo sem vértices devolve `[]`.
+
 **Citação:** Page, Brin, Motwani & Winograd, *The PageRank Citation Ranking: Bringing Order to the Web* (1999).
 
 ---
