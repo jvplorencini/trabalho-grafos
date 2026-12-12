@@ -42,11 +42,11 @@ class AdjacencyListGraph(AbstractGraph):
         raise NotImplementedError
 
     def getSuccessors(self, u: int) -> list[int]:
-        # TODO: list(_adj[u].keys())
+        # TODO: sorted(_adj[u])  -- ordem crescente (dict guarda ordem de inserção)
         raise NotImplementedError
 
     def getPredecessors(self, u: int) -> list[int]:
-        # TODO: list(_pred[u])
+        # TODO: sorted(_pred[u])  -- ordem crescente (set não tem ordem garantida)
         raise NotImplementedError
 
     def getEdgeWeight(self, u: int, v: int) -> float:
