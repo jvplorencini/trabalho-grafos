@@ -9,13 +9,17 @@ Biblioteca própria de grafos + análise de rede de colaboração do GitHub
 
 ## Integrantes
 
-- **André** — `AdjacencyMatrixGraph` (Etapa 1)
-- **Filipe** — `AdjacencyListGraph` (Etapa 1)
-- **João Vitor** — validações da classe base, aplicação de demonstração, testes
-  unitários e documentação (Etapa 1)
+| Integrante | GitHub | Etapa 1 | Etapa 2 |
+|---|---|---|---|
+| **André** | `Aklages` | `AdjacencyMatrixGraph` | coleta dos dados do GitHub, normalização e filtros |
+| **Filipe** | `fillmello` | `AdjacencyListGraph` | construção dos grafos, PageRank, conferência no Gephi |
+| **João Vitor** | `jvplorencini` | validações da base, demonstração, testes, documentação | Label Propagation, aplicação de terminal, empacotamento da entrega |
 
-Responsabilidades da Etapa 2 a definir. O relatório final deve explicitar a
-contribuição individual de cada um.
+Análise dos resultados, relatório e apresentação são de todos. O relatório final
+deve explicitar a contribuição individual de cada um.
+
+O andamento de cada tarefa fica nas *issues* do repositório e no quadro do GitHub
+Projects **Trabalho Grafos** (colunas Backlog → Ready → In progress → In review → Done).
 
 ## Estrutura
 
@@ -92,13 +96,17 @@ Detalhes em [`docs/especificacao-biblioteca.md`](docs/especificacao-biblioteca.m
 
 ## Tarefas
 
+Legenda: ⬜ a fazer · 🔎 em revisão · ✅ concluído.
+
 ### Etapa 1
 
-| Integrante | Entrega | Arquivos | Status |
-|---|---|---|---|
-| André | Matriz de adjacência | `grafos/adjacency_matrix_graph.py` | ⬜ pendente |
-| Filipe | Lista de adjacência | `grafos/adjacency_list_graph.py` | ⬜ pendente |
-| João Vitor | Validações na base, demonstração, testes e README | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | ✅ pronto |
+| Issue | Entrega | Responsável | Arquivos | Status |
+|---|---|---|---|---|
+| #2 | Matriz de adjacência | André | `grafos/adjacency_matrix_graph.py` | ⬜ |
+| #3 | Lista de adjacência | Filipe | `grafos/adjacency_list_graph.py` | ⬜ |
+| #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | 🔎 PR #1 |
+| #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ⬜ |
+| #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | Filipe | — | ⬜ |
 
 A demonstração e boa parte dos testes **só passam depois que as duas classes
 concretas forem implementadas** (os testes já descrevem o comportamento esperado).
@@ -129,25 +137,23 @@ concretas forem implementadas** (os testes já descrevem o comportamento esperad
   versão do GEXF (1.2draft vs 1.3) conforme o Gephi usado.
 - [ ] Decidir se `saida/` vai para o `.gitignore`.
 
-### Etapa 2 (responsáveis a definir)
+### Etapa 2
 
-Especificação em `docs/especificacao-modelagem.md` e `docs/especificacao-algoritmos.md`.
+Especificações: `docs/especificacao-modelagem.md` e `docs/especificacao-algoritmos.md`.
+Interfaces entre as partes: `docs/contrato-etapa2.md` (proposta em discussão no PR #17).
 
-- [ ] Coletor do GitHub (GraphQL + token em `.env`): comentários, abertura/fechamento
-  de issues, abertura de PRs, reviews/aprovações, merges — tratar paginação, rate
-  limit, erros e dados ausentes; cache local em `dados/`.
-- [ ] Normalização para `Interacao` + filtros (bots, `ghost`, self-interações) e mapa
-  `login ↔ índice`.
-- [ ] Construção dos 4 grafos (discussões, gerenciamento de issues, revisão, consolidado)
-  com `addOrAccumulate` + exportação para o Gephi com os logins como rótulos.
-- [ ] PageRank ponderado (normal e reverso; ponderado × não-ponderado).
-- [ ] Label Propagation ponderado (seed fixa) + modularidade `Q`.
-- [ ] Testes da transformação dos dados e dos dois algoritmos.
-- [ ] Aplicação de terminal: carregar dados, construir grafos, mostrar V/E, rodar os
-  algoritmos, consultar resultados e exportar.
-- [ ] Análise: tabelas, gráficos e visualizações no Gephi.
-- [ ] Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX.
-- [ ] Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README.
+| Issue | Tarefa | Responsável | Status |
+|---|---|---|---|
+| #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ⬜ |
+| #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ⬜ |
+| #9 | Construção dos 4 grafos (`addOrAccumulate`) + exportação para o Gephi com os logins | Filipe | ⬜ |
+| #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | Filipe | ⬜ |
+| #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | 🔎 PR #18 |
+| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ⬜ |
+| #13 | Análise: tabelas, gráficos e visualizações no Gephi | todos | ⬜ |
+| #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | todos | ⬜ |
+| #15 | Apresentação e demonstração | todos | ⬜ |
+| #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | ⬜ |
 
 ## Git / GitHub Classroom
 
