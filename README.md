@@ -59,7 +59,8 @@ trabalho-grafos/
 │   ├── test_resultados.py        # testes do gerador de resultados
 │   └── test_entrega.py           # testes do empacotamento
 ├── relatorio/                    # relatório SBC: main.tex, secoes/, referencias.bib, template
-│   └── gerado/                   # tabelas e gráfico gerados por app.resultados (não editar)
+│   ├── gerado/                   # tabelas e gráfico gerados por app.resultados (não editar)
+│   └── figuras/                  # figura do Gephi e o programa que a gera
 ├── docs/                         # especificações de design (ler antes de implementar)
 │   ├── planejamento.md
 │   ├── especificacao-biblioteca.md
@@ -196,12 +197,20 @@ grupos = comunidades(rotulos)          # listas de vértices, da maior para a me
 As tabelas e o gráfico da seção 6 saem direto dos dados, sem cópia à mão:
 
 ```bash
-python -m app.resultados   # relatorio/gerado/*.tex + saida/analise/<rede>-{pagerank,comunidades}.gexf
+python -m app.resultados   # relatorio/gerado/*.tex + saida/analise/<rede>-{pagerank,comunidades,gephi}.gexf
 ```
 
 Nos `.gexf` de `saida/analise/`, o peso do vértice é o PageRank (`-pagerank`) ou o
 índice da comunidade (`-comunidades`, 0 = a maior; −1 = sem aresta naquela rede).
-No Gephi, use-o para dimensionar ou colorir os vértices.
+No Gephi, use-o para dimensionar ou colorir os vértices. Para a figura do relatório,
+use `<rede>-gephi.gexf`: ele tem os atributos `pagerank` (tamanho) e `comunidade`
+(cor, como categoria `C0`, `C1`…) e não inclui os vértices isolados.
+
+A Figura 2 (`relatorio/figuras/consolidado-gephi.png`) é gerada com os módulos do
+próprio Gephi, sem abrir a interface: `relatorio/figuras/gerar-figura.sh` (precisa do
+Gephi 0.11 descompactado em `~/gephi-0.11.4` ou em `GEPHI_HOME` e de um JDK 17+ com
+`javac`). O layout tem posições iniciais e semente fixas, então a figura sai igual a
+cada execução.
 
 Para compilar o relatório: `relatorio/` já tem o `sbc-template.sty` e o `sbc.bst`.
 Envie a pasta ao Overleaf (pdfLaTeX) ou rode `cd relatorio && latexmk -pdf main.tex`.

@@ -122,7 +122,7 @@ def test_pacote_tem_tudo_dentro_de_uma_pasta(pacote):
     ):
         assert esperado in relativos, esperado
     assert pdfNoZip == b"%PDF-1.5 teste"
-    assert contagem["gexf"] == 4 + 8 + 2  # redes + análise + demo
+    assert contagem["gexf"] == 4 + 12 + 2  # redes + análise + demo
     assert len(nomes) == len(set(nomes))
     assert not os.path.exists(destino + ".parcial")
 
