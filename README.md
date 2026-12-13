@@ -249,7 +249,7 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 | Issue | Tarefa | Responsável | Status |
 |---|---|---|---|
 | #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ✅ PR #20 |
-| #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | 🔧 código pronto; falta rodar a coleta real |
+| #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ✅ PR #29 |
 | #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ⬜ |
 | #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
 | #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |

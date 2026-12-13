@@ -1,0 +1,28 @@
+{
+  "repositorio": "scikit-learn/scikit-learn",
+  "periodo": [
+    "2025-12-01T00:00:00Z",
+    "2026-12-01T00:00:00Z"
+  ],
+  "coletado_em": "2026-12-13T00:36:40Z",
+  "total_por_tipo": {
+    "comentario": 5146,
+    "fechamento_issue": 481,
+    "review": 4155,
+    "merge": 843
+  },
+  "descartados": {
+    "bot": 1775,
+    "ghost": 11,
+    "self": 5721,
+    "duplicado": 9,
+    "fora_do_periodo": 15515
+  },
+  "bots_encontrados": [
+    "copilot-pull-request-reviewer",
+    "copilot-swe-agent",
+    "dependabot",
+    "github-actions",
+    "scikit-learn-bot"
+  ]
+}
