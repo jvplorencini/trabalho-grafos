@@ -11,7 +11,7 @@ O pacote contém, dentro de uma pasta trabalho-grafos/:
 - todos os arquivos versionados no git (código, testes, dados normalizados,
   docs, fontes LaTeX e README), lidos da cópia de trabalho;
 - os .gexf gerados na hora: saida/<rede>.gexf (aplicação),
-  saida/analise/<rede>-{pagerank,comunidades}.gexf (resultados) e
+  saida/analise/<rede>-{pagerank,comunidades,gephi}.gexf (resultados) e
   saida/demo/demo_*.gexf (demonstração da biblioteca);
 - o relatório compilado, como relatorio/relatorio.pdf.
 

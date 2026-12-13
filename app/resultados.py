@@ -12,6 +12,7 @@ e, para as visualizações no Gephi, com a biblioteca da Etapa 1:
 
     saida/analise/<rede>-pagerank.gexf     peso do vértice = PageRank
     saida/analise/<rede>-comunidades.gexf  peso do vértice = comunidade (0 = a maior)
+    saida/analise/<rede>-gephi.gexf        atributos "pagerank" e "comunidade" (figura do relatório)
 
 Uso, da raiz do repositório:
 
@@ -306,7 +307,44 @@ def exportarAnalise(nome: str, g: AbstractGraph, a: AnaliseRede, logins: list[st
         caminho = os.path.join(pasta, f"{nome}-{sufixo}.gexf")
         copia.exportToGEPHI(caminho, labels=logins)
         caminhos.append(caminho)
+    caminhos.append(exportarParaFigura(nome, g, a, logins, pasta))
     return caminhos
+
+
+def exportarParaFigura(nome: str, g: AbstractGraph, a: AnaliseRede, logins: list[str], pasta: str) -> str:
+    """Grava <rede>-gephi.gexf, pronto para a figura do relatório.
+
+    O GEXF da biblioteca tem um só atributo numérico por vértice. A figura
+    precisa de dois: o tamanho pelo PageRank e a cor pela comunidade. Por isso
+    este arquivo tem os atributos "pagerank" (double) e "comunidade" (string,
+    para o Gephi tratá-la como categoria). Os vértices isolados nesta rede
+    ficam de fora, porque não aparecem na figura.
+    """
+    import xml.etree.ElementTree as ET
+
+    os.makedirs(pasta, exist_ok=True)
+    comunidadeDe = {v: i for i, c in enumerate(a.grupos) for v in c}
+    raiz = ET.Element("gexf", xmlns="http://www.gexf.net/1.2draft", version="1.2")
+    grafo = ET.SubElement(raiz, "graph", mode="static", defaultedgetype="directed")
+    atributos = ET.SubElement(grafo, "attributes", {"class": "node"})
+    ET.SubElement(atributos, "attribute", id="pagerank", title="pagerank", type="double")
+    ET.SubElement(atributos, "attribute", id="comunidade", title="comunidade", type="string")
+    nos = ET.SubElement(grafo, "nodes")
+    for v in a.ativos:
+        no = ET.SubElement(nos, "node", id=str(v), label=logins[v])
+        valores = ET.SubElement(no, "attvalues")
+        ET.SubElement(valores, "attvalue", {"for": "pagerank", "value": repr(a.pr[v])})
+        ET.SubElement(valores, "attvalue", {"for": "comunidade", "value": f"C{comunidadeDe[v]}"})
+    arestas = ET.SubElement(grafo, "edges")
+    eid = 0
+    for u in a.ativos:
+        for v in g.getSuccessors(u):
+            ET.SubElement(arestas, "edge", id=str(eid), source=str(u), target=str(v),
+                          weight=repr(g.getEdgeWeight(u, v)))
+            eid += 1
+    caminho = os.path.join(pasta, f"{nome}-gephi.gexf")
+    ET.ElementTree(raiz).write(caminho, encoding="UTF-8", xml_declaration=True)
+    return caminho
 
 
 # ---------------------------------------------------------------------- #

@@ -75,7 +75,7 @@ def test_gera_os_arquivos(gerado):
     assert sorted(os.listdir(tex)) == [
         "fig-volume.tex", "tab-comunidades.tex", "tab-pagerank.tex", "tab-redes.tex"
     ]
-    assert len(os.listdir(gexf)) == 8  # 4 redes x (pagerank, comunidades)
+    assert len(os.listdir(gexf)) == 12  # 4 redes x (pagerank, comunidades, gephi)
 
 
 def test_tabelas_tem_uma_linha_por_rede(gerado):
@@ -141,3 +141,25 @@ def test_gexf_pagerank_e_comunidades(gerado):
 
 def test_main_seeds_invalidas():
     assert resultados.main(["--dados", EXEMPLO, "--seeds", "x"]) == 1
+
+
+def test_gexf_da_figura_tem_pagerank_e_comunidade(gerado):
+    analises, _, gexf = gerado
+    c = analises["consolidado"]
+    raiz = ET.parse(os.path.join(gexf, "consolidado-gephi.gexf")).getroot()
+    nos = {}
+    for no in raiz.iter(f"{NS}node"):
+        valores = {av.get("for"): av.get("value") for av in no.iter(f"{NS}attvalue")}
+        nos[no.get("label")] = valores
+    assert len(nos) == len(c.ativos)  # sem os isolados
+    assert sum(float(v["pagerank"]) for v in nos.values()) == pytest.approx(sum(c.pr[u] for u in c.ativos))
+    assert nos["Ana"]["pagerank"] == repr(c.pr[0])
+    assert {v["comunidade"] for v in nos.values()} == {f"C{i}" for i in range(len(c.grupos))}
+    pesos = [float(e.get("weight")) for e in raiz.iter(f"{NS}edge")]
+    assert len(pesos) == c_arestas(gexf) and all(p > 0 for p in pesos)
+
+
+def c_arestas(gexf):
+    """Arestas do .gexf da biblioteca (o mesmo grafo), para comparar."""
+    raiz = ET.parse(os.path.join(gexf, "consolidado-pagerank.gexf")).getroot()
+    return sum(1 for _ in raiz.iter(f"{NS}edge"))

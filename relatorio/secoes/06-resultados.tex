@@ -183,16 +183,19 @@ maior PageRank, normal ou reverso. São grupos de contribuidores à margem do n�
 \begin{figure}[ht]
 \centering
 \IfFileExists{figuras/consolidado-gephi.png}{%
-  \includegraphics[width=0.85\linewidth]{figuras/consolidado-gephi.png}%
+  \includegraphics[width=0.7\linewidth]{figuras/consolidado-gephi.png}%
 }{%
   \fbox{\parbox{0.8\linewidth}{\centering\small Visualização do Gephi a ser
   incluída em \texttt{figuras/consolidado-gephi.png}.}}%
 }
 \caption{Rede consolidada no Gephi (layout ForceAtlas~2). Tamanho dos vértices
-proporcional ao PageRank e cores pelas comunidades do Label Propagation.}
+proporcional ao PageRank; em azul e laranja, as duas maiores comunidades do Label
+Propagation, e em cinza, as demais. Rótulos nos oito maiores PageRank.}
 \label{fig:gephi}
 \end{figure}
 
 A Figura~\ref{fig:gephi} mostra a rede consolidada: um núcleo denso de
 mantenedores, cercado por uma periferia de contribuidores ligados a ele por uma
-ou poucas arestas.
+ou poucas arestas. As duas comunidades grandes ocupam lados opostos do núcleo,
+mas com muitas arestas entre elas, e as comunidades pequenas, em cinza, ficam na
+borda da rede.
