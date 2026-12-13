@@ -37,6 +37,8 @@ trabalho-grafos/
 │   ├── coletor.py                # cliente GraphQL, paginação, rate limit, cache em dados/brutos/
 │   ├── modelo.py                 # PERIODO, Interacao, leitura validada e gravação do CSV
 │   └── normalizacao.py           # dados brutos → dados/interacoes.csv (filtros e dedup)
+├── modelagem/                    # Etapa 2 — interações → 4 grafos
+│   └── construcao.py             # mapa login ↔ índice, construção (addOrAccumulate), exportação
 ├── analise/                      # Etapa 2 — algoritmos (sem bibliotecas de grafos)
 │   ├── pagerank.py               # PageRank ponderado, grafo reverso, ranking top-k
 │   └── label_propagation.py      # Label Propagation ponderado + modularidade Q
@@ -48,7 +50,8 @@ trabalho-grafos/
 │   ├── test_coletor.py           # testes do coletor (sem rede)
 │   ├── test_normalizacao.py      # testes do modelo, dos filtros e da deduplicação
 │   ├── dados/interacoes_exemplo.csv # interações de exemplo, compartilhadas pelos testes
-│   ├── test_app_etapa2.py        # testes da aplicação (sem depender da coleta)
+│   ├── test_construcao.py        # testes da construção dos 4 grafos (exemplo + dados reais)
+│   ├── test_app_etapa2.py        # testes da aplicação (isolada e de ponta a ponta)
 │   ├── test_pagerank.py          # testes do PageRank
 │   └── test_label_propagation.py # testes do Label Propagation e da modularidade
 ├── docs/                         # especificações de design (ler antes de implementar)
@@ -156,8 +159,8 @@ isolados · **3** PageRank top-k (normal ou reverso, ponderado ou não) · **4**
 Propagation (comunidades, modularidade Q, rodadas) · **5** consultar um usuário (graus,
 PageRank e posição em cada grafo, comunidade) · **6** exportar os `.gexf` com os logins.
 
-> Enquanto `modelagem/construcao.py` (#9) não existe, as opções 2 e 6 avisam que falta
-> essa tarefa.
+Com os dados versionados (`dados/interacoes.csv`), `--tudo` roda em menos de um
+segundo: 10.625 interações, 1.477 usuários; o consolidado tem 2.674 arestas.
 
 ### Algoritmos (Etapa 2)
 
@@ -252,10 +255,10 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 |---|---|---|---|
 | #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ✅ PR #20 |
 | #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ✅ PR #29 |
-| #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ⬜ |
+| #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ✅ |
 | #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
 | #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |
-| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | 🔧 esqueleto pronto; falta rodar com #8 e #9 |
+| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ✅ |
 | #13 | Análise: tabelas, gráficos e visualizações no Gephi | todos | ⬜ |
 | #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | todos | ⬜ |
 | #26 | Relatório: descrição da biblioteca (seção 3) | André | ⬜ |
