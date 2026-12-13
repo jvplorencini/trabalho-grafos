@@ -39,10 +39,12 @@ trabalho-grafos/
 │   ├── pagerank.py               # PageRank ponderado, grafo reverso, ranking top-k
 │   └── label_propagation.py      # Label Propagation ponderado + modularidade Q
 ├── app/
-│   └── demo.py                   # demonstração de toda a API nas duas representações
+│   ├── demo.py                   # demonstração de toda a API nas duas representações
+│   └── etapa2.py                 # aplicação de terminal da Etapa 2
 ├── tests/
 │   ├── test_graphs.py            # testes unitários (rodam nas duas representações)
 │   ├── test_coletor.py           # testes do coletor (sem rede)
+│   ├── test_app_etapa2.py        # testes da aplicação (sem depender da coleta)
 │   ├── test_pagerank.py          # testes do PageRank
 │   └── test_label_propagation.py # testes do Label Propagation e da modularidade
 ├── docs/                         # especificações de design (ler antes de implementar)
@@ -116,6 +118,25 @@ python -m coleta.coletor --help          # demais opções (período, pasta, tam
   ficam para a normalização (#8). Detalhes das escolhas na docstring de `coleta/coletor.py`.
 - Para ler o cache em Python: `coleta.coletor.carregarBrutos("issues")` / `("pulls")`.
 
+### Aplicação de terminal (Etapa 2)
+
+Depois da coleta (ou com o `dados/interacoes.csv` versionado no repositório):
+
+```bash
+python -m app.etapa2                 # menu interativo
+python -m app.etapa2 --tudo          # roda tudo sem menu e imprime (resultados do relatório)
+python -m app.etapa2 --dados tests/dados/interacoes_exemplo.csv --saida saida_exemplo
+python -m app.etapa2 --help          # --seed do Label Propagation, -k dos rankings
+```
+
+Menu: **1** carregar dados · **2** construir os 4 grafos e mostrar vértices, arestas e
+isolados · **3** PageRank top-k (normal ou reverso, ponderado ou não) · **4** Label
+Propagation (comunidades, modularidade Q, rodadas) · **5** consultar um usuário (graus,
+PageRank e posição em cada grafo, comunidade) · **6** exportar os `.gexf` com os logins.
+
+> Enquanto `coleta/modelo.py` (#8) e `modelagem/construcao.py` (#9) não existem, as
+> opções 1, 2 e 6 avisam qual tarefa falta.
+
 ### Algoritmos (Etapa 2)
 
 Implementados do zero sobre a API da biblioteca; recebem qualquer `AbstractGraph` e
@@ -168,16 +189,16 @@ Detalhes em [`docs/especificacao-biblioteca.md`](docs/especificacao-biblioteca.m
 
 ## Tarefas
 
-Legenda: ⬜ a fazer · 🔎 em revisão · ✅ concluído.
+Legenda: ⬜ a fazer · 🔧 em andamento · ✅ concluído.
 
 ### Etapa 1
 
 | Issue | Entrega | Responsável | Arquivos | Status |
 |---|---|---|---|---|
 | #2 | Matriz de adjacência | André | `grafos/adjacency_matrix_graph.py` | ✅ PR #19 |
-| #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | 🔎 PR #25 |
+| #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | ✅ PR #25 |
 | #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | ✅ PR #1 |
-| #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ⬜ |
+| #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ✅ |
 | #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | André | — | ⬜ |
 
 Com a matriz e a lista implementadas, os testes passam nas duas representações.
@@ -193,7 +214,7 @@ Com a matriz e a lista implementadas, os testes passam nas duas representações
 - [x] Métodos públicos validam índices (`self._validateVertex`) → `InvalidVertexError`.
 
 **Fechamento da Etapa 1 (todos):**
-- [ ] `pytest -q` todo verde e `python -m app.demo` rodando sem erro.
+- [x] `pytest -q` todo verde e `python -m app.demo` rodando sem erro.
 - [ ] Abrir os `.gexf` de `saida/` no Gephi e conferir direção e pesos; decidir a
   versão do GEXF (1.2draft vs 1.3) conforme o Gephi usado.
 - [ ] Decidir se `saida/` vai para o `.gitignore`.
@@ -210,9 +231,11 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 | #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ⬜ |
 | #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
 | #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |
-| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ⬜ |
+| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | 🔧 esqueleto pronto; falta rodar com #8 e #9 |
 | #13 | Análise: tabelas, gráficos e visualizações no Gephi | todos | ⬜ |
 | #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | todos | ⬜ |
+| #26 | Relatório: descrição da biblioteca (seção 3) | André | ⬜ |
+| #27 | Relatório: coleta e modelagem (seção 4) | André | ⬜ |
 | #15 | Apresentação e demonstração | todos | ⬜ |
 | #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | ⬜ |
 
