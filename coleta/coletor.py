@@ -77,10 +77,10 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
+from coleta.modelo import PERIODO
+
 REPOSITORIO = "scikit-learn/scikit-learn"
-# Período de análise: INICIO <= timestamp < FIM (FIM exclusivo).
-INICIO = "2025-12-01T00:00:00Z"
-FIM = "2026-12-01T00:00:00Z"
+INICIO, FIM = PERIODO  # INICIO <= timestamp < FIM (FIM exclusivo)
 
 URL_GRAPHQL = "https://api.github.com/graphql"
 PASTA_BRUTOS = Path("dados") / "brutos"
@@ -581,6 +581,13 @@ class Coletor:
                     meta.get(chave, {}).pop(tipo, None)
         _gravarJson(caminhoMeta, meta)
 
+    def _desmarcarConcluido(self, tipo: str) -> None:
+        """Vai gravar mais páginas: se parar no meio, o cache não passa por completo."""
+        caminhoMeta = self.pasta / "meta.json"
+        meta = _lerJson(caminhoMeta)
+        if meta.get("concluido_em", {}).pop(tipo, None) is not None:
+            _gravarJson(caminhoMeta, meta)
+
     def _marcarConcluido(self, tipo: str) -> None:
         paginas = 0
         ids = set()
@@ -665,7 +672,9 @@ class Coletor:
                 fase = self._proximaFase(tipo, fase, 0)
                 if fase is None:
                     log.info("%s: já coletado (%d páginas no cache)", tipo, len(existentes))
-                    if tipo not in lerMetaBrutos(self.pasta).get("concluido_em", {}):
+                    meta = lerMetaBrutos(self.pasta)
+                    if (tipo not in meta.get("concluido_em", {})
+                            or meta.get("paginas", {}).get(tipo) != len(existentes)):
                         self._marcarConcluido(tipo)
                     return
             else:
@@ -673,6 +682,7 @@ class Coletor:
                 iniciada = ultima.get("fase_iniciada_em")
                 log.info("%s: retomando da página %d", tipo, numero)
 
+        self._desmarcarConcluido(tipo)
         revarreduras = 0
         while fase is not None:
             numero = self._percorrerFase(tipo, fase, iniciada or self.agora(), after, numero)
@@ -835,8 +845,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         description="Coleta issues e PRs do GitHub (GraphQL) para dados/brutos/.",
     )
     parser.add_argument("--repositorio", default=REPOSITORIO, help=f"dono/nome (padrão: {REPOSITORIO})")
-    parser.add_argument("--inicio", type=_dataIso, default=INICIO, help="início do período, inclusivo (padrão: 2025-12-01)")
-    parser.add_argument("--fim", type=_dataIso, default=FIM, help="fim do período, exclusivo (padrão: 2026-12-01)")
+    parser.add_argument("--inicio", type=_dataIso, default=INICIO, help=f"início do período, inclusivo (padrão: {INICIO[:10]})")
+    parser.add_argument("--fim", type=_dataIso, default=FIM, help=f"fim do período, exclusivo (padrão: {FIM[:10]})")
     parser.add_argument("--pasta", type=Path, default=PASTA_BRUTOS, help=f"pasta do cache (padrão: {PASTA_BRUTOS})")
     parser.add_argument("--tipos", nargs="+", choices=TIPOS_ARTEFATO, default=list(TIPOS_ARTEFATO))
     parser.add_argument("--refazer", action="store_true", help="apaga o cache dos --tipos pedidos e os coleta do zero")

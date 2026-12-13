@@ -639,3 +639,33 @@ def test_repositorio_nulo_com_erros_mostra_os_erros(tmp_path):
             return {"repository": None, "_erros": ["limite de recursos"]}
     with pytest.raises(ErroColeta, match="limite de recursos"):
         coletor(Nulo({}), tmp_path).coletar(["issues"])
+
+
+def test_retomada_interrompida_desmarca_a_conclusao(tmp_path, monkeypatch):
+    import coleta.coletor as mod
+    monkeypatch.setattr(mod, "MAX_REVARREDURAS", 1)
+    contador = {"n": 0}
+
+    def pulls(after):
+        contador["n"] += 1
+        return [pr(1, f"2026-12-13T{contador['n']:02d}:00:00Z")], False
+
+    coletor(ClienteFalso({"pulls": pulls}), tmp_path).coletar(["pulls"])
+    assert "pulls" in lerMetaBrutos(tmp_path)["concluido_em"]
+    # Nova execução faz mais revarreduras e para no meio.
+    with pytest.raises(ErroColeta):
+        c = ClienteFalso({"pulls": pulls}, falharEm={1}, erro=ErroColeta)
+        coletor(c, tmp_path).coletar(["pulls"])
+    assert "pulls" not in lerMetaBrutos(tmp_path)["concluido_em"]
+
+
+def test_corrige_contagem_de_paginas_desatualizada(tmp_path):
+    paginas = {"issues": [([issue(1)], True), ([issue(2)], False)]}
+    coletor(ClienteFalso(paginas), tmp_path).coletar(["issues"])
+    meta = lerMetaBrutos(tmp_path)
+    meta["paginas"]["issues"] = 1
+    (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    c = ClienteFalso(paginas)
+    coletor(c, tmp_path).coletar(["issues"])
+    assert c.chamadas == []
+    assert lerMetaBrutos(tmp_path)["paginas"]["issues"] == 2

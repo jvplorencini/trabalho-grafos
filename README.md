@@ -34,7 +34,9 @@ trabalho-grafos/
 │   ├── adjacency_matrix_graph.py # representação por matriz
 │   └── adjacency_list_graph.py   # representação por listas (dict) + índice reverso
 ├── coleta/                       # Etapa 2 — dados do GitHub
-│   └── coletor.py                # cliente GraphQL, paginação, rate limit, cache em dados/brutos/
+│   ├── coletor.py                # cliente GraphQL, paginação, rate limit, cache em dados/brutos/
+│   ├── modelo.py                 # PERIODO, Interacao, leitura validada e gravação do CSV
+│   └── normalizacao.py           # dados brutos → dados/interacoes.csv (filtros e dedup)
 ├── analise/                      # Etapa 2 — algoritmos (sem bibliotecas de grafos)
 │   ├── pagerank.py               # PageRank ponderado, grafo reverso, ranking top-k
 │   └── label_propagation.py      # Label Propagation ponderado + modularidade Q
@@ -44,6 +46,8 @@ trabalho-grafos/
 ├── tests/
 │   ├── test_graphs.py            # testes unitários (rodam nas duas representações)
 │   ├── test_coletor.py           # testes do coletor (sem rede)
+│   ├── test_normalizacao.py      # testes do modelo, dos filtros e da deduplicação
+│   ├── dados/interacoes_exemplo.csv # interações de exemplo, compartilhadas pelos testes
 │   ├── test_app_etapa2.py        # testes da aplicação (sem depender da coleta)
 │   ├── test_pagerank.py          # testes do PageRank
 │   └── test_label_propagation.py # testes do Label Propagation e da modularidade
@@ -118,6 +122,24 @@ python -m coleta.coletor --help          # demais opções (período, pasta, tam
   ficam para a normalização (#8). Detalhes das escolhas na docstring de `coleta/coletor.py`.
 - Para ler o cache em Python: `coleta.coletor.carregarBrutos("issues")` / `("pulls")`.
 
+### Normalização das interações (Etapa 2)
+
+Com a coleta terminada, gera os dois arquivos versionados no repositório (sem rede e sem token):
+
+```bash
+python -m coleta.normalizacao   # dados/brutos/ → dados/interacoes.csv + dados/coleta_meta.json
+```
+
+- **Filtros:** só eventos dentro do período, sem contas excluídas, sem bots e sem
+  self-interações, tanto no ator quanto no destinatário. Cada descarte é contado por
+  motivo no `coleta_meta.json`.
+- **Bots:** `__typename == "Bot"` ou login em `CONTAS_BOT` (`coleta/normalizacao.py`). A
+  lista existe porque a API devolve o `scikit-learn-bot` como usuário comum. Outros logins
+  terminados em "bot" são mantidos e avisados no log: confira e, se for o caso, inclua na lista.
+- **Deduplicação:** `evento_id` único; fechamento conta uma vez por issue e pessoa.
+- Uma coleta incompleta é recusada; uma terminada antes do fim do período gera aviso.
+- Para ler em Python: `coleta.modelo.carregarInteracoes()`, que valida o arquivo.
+
 ### Aplicação de terminal (Etapa 2)
 
 Depois da coleta (ou com o `dados/interacoes.csv` versionado no repositório):
@@ -134,8 +156,8 @@ isolados · **3** PageRank top-k (normal ou reverso, ponderado ou não) · **4**
 Propagation (comunidades, modularidade Q, rodadas) · **5** consultar um usuário (graus,
 PageRank e posição em cada grafo, comunidade) · **6** exportar os `.gexf` com os logins.
 
-> Enquanto `coleta/modelo.py` (#8) e `modelagem/construcao.py` (#9) não existem, as
-> opções 1, 2 e 6 avisam qual tarefa falta.
+> Enquanto `modelagem/construcao.py` (#9) não existe, as opções 2 e 6 avisam que falta
+> essa tarefa.
 
 ### Algoritmos (Etapa 2)
 
@@ -227,7 +249,7 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 | Issue | Tarefa | Responsável | Status |
 |---|---|---|---|
 | #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ✅ PR #20 |
-| #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ⬜ |
+| #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ✅ PR #29 |
 | #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ⬜ |
 | #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
 | #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |

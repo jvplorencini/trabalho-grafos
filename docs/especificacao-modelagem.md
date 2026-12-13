@@ -41,7 +41,7 @@ PR é um tipo de issue no GitHub; os endpoints se sobrepõem. Separe por fonte e
 ## Casos especiais
 
 - **Self-interaction (`u == v`):** descartar **antes** de chamar `addEdge` (a biblioteca lançaria `SelfLoopError`). Comum: self-merge, comentar/fechar o próprio artefato.
-- **Bots:** excluir (nem criar vértice). Critério: `__typename == "Bot"` no GraphQL (não confiar só no sufixo `[bot]`). Documentar a lista observada. **No scikit-learn isso é crítico:** `scikit-learn-bot` é um dos maiores autores de issues e PRs — sem o filtro, dominaria o grafo.
+- **Bots:** excluir (nem criar vértice). Critério: `__typename == "Bot"` no GraphQL (não confiar só no sufixo `[bot]`) **ou** login na lista `CONTAS_BOT` de `coleta/normalizacao.py`: o `scikit-learn-bot` é uma conta comum, que a API devolve como `User`. Documentar a lista observada. **No scikit-learn isso é crítico:** `scikit-learn-bot` é um dos maiores autores de issues e PRs — sem o filtro, dominaria o grafo.
 - **Contas excluídas (`ghost`):** autor/ator `null` → descartar a interação.
 - **Eventos multi-participante:** PR com vários revisores → uma aresta `(revisor → autor)` por revisor. @menções **não** geram aresta no modelo base (extensão possível).
 

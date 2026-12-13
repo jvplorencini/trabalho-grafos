@@ -1,0 +1,16 @@
+evento_id,tipo,ator,destinatario,artefato_id,timestamp
+IC_ex01,comentario,bruno,Ana,issue/101,2025-12-01T00:00:00Z
+IC_ex02,comentario,bruno,Ana,issue/101,2025-12-03T14:20:00Z
+IC_ex03,comentario,carla,Ana,issue/101,2025-12-05T09:00:00Z
+CE_ex01,fechamento_issue,carla,Ana,issue/101,2025-12-06T10:30:00Z
+IC_ex04,comentario,Ana,bruno,pr/102,2026-01-10T08:00:00Z
+PRR_ex01,review,carla,bruno,pr/102,2026-01-11T16:45:00Z
+PRR_ex02,review,carla,bruno,pr/102,2026-01-12T11:15:00Z
+merge/pr/102,merge,carla,bruno,pr/102,2026-01-12T11:20:00Z
+CE_ex02,fechamento_issue,carla,Ana,issue/103,2026-02-20T13:00:00Z
+IC_ex05,comentario,diego,carla,issue/104,2026-03-01T19:05:00Z
+CE_ex03,fechamento_issue,Ana,carla,issue/104,2026-03-02T07:40:00Z
+PRR_ex03,review,Ana,diego,pr/105,2026-05-15T12:00:00Z
+merge/pr/105,merge,carla,diego,pr/105,2026-05-16T12:00:00Z
+IC_ex06,comentario,bruno,Ana,pr/106,2026-08-08T21:10:00Z
+PRR_ex04,review,elisa,fabio,pr/107,2026-11-30T23:59:59Z

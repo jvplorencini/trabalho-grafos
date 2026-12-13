@@ -115,7 +115,8 @@ CE_lADOAAzd1s6ddd,fechamento_issue,lesteve,thomasjpfan,issue/31100,2026-03-17T08
 O arquivo **já sai pronto para virar grafo**: quem consome não filtra nada.
 
 - [ ] só eventos dentro do `PERIODO`;
-- [ ] **sem bots** (`author.__typename == "Bot"`), nem como ator nem como destinatário;
+- [ ] **sem bots** (`author.__typename == "Bot"` ou login em `CONTAS_BOT`, de
+  `coleta/normalizacao.py`: a API devolve o `scikit-learn-bot` como `User`), nem como ator nem como destinatário;
 - [ ] **sem contas excluídas** (`author: null`, que aparecem como `ghost`), nem como ator nem como destinatário;
 - [ ] **sem self-interações** (`ator != destinatario` em toda linha);
 - [ ] **deduplicado**:
@@ -175,7 +176,9 @@ class Interacao:
 def carregarInteracoes(
     caminho: str = "dados/interacoes.csv", periodo: tuple[str, str] = PERIODO
 ) -> list[Interacao]: ...
-def salvarInteracoes(interacoes: list[Interacao], caminho: str) -> None: ...
+def salvarInteracoes(
+    interacoes: Iterable[Interacao], caminho: str = "dados/interacoes.csv"
+) -> None: ...
 ```
 
 ---
