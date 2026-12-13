@@ -19,6 +19,21 @@ A apresentação é dos dois. O relatório traz a contribuição individual de c
 O andamento de cada tarefa fica nas *issues* do repositório e no quadro do GitHub
 Projects **Trabalho Grafos** (colunas Backlog → Ready → In progress → In review → Done).
 
+## Onde está cada entregável
+
+Os oito itens pedidos na seção 6 (Entregáveis) do enunciado:
+
+| # | Entregável | Onde está |
+|---|---|---|
+| 1 | Código-fonte da biblioteca de grafos | [`grafos/`](grafos/): `AbstractGraph`, `AdjacencyMatrixGraph`, `AdjacencyListGraph` e exceções |
+| 2 | Código-fonte da coleta e da análise do GitHub | coleta em [`coleta/`](coleta/), construção dos grafos em [`modelagem/`](modelagem/), aplicação de terminal em [`app/etapa2.py`](app/etapa2.py) e resultados do relatório em [`app/resultados.py`](app/resultados.py) |
+| 3 | Implementações dos dois algoritmos | [`analise/pagerank.py`](analise/pagerank.py) (PageRank ponderado) e [`analise/label_propagation.py`](analise/label_propagation.py) (Label Propagation e modularidade) |
+| 4 | Testes unitários | [`tests/`](tests/): 659 testes, rodados com `pytest -q` na raiz do repositório |
+| 5 | Dados coletados e scripts para obtê-los | dados normalizados em [`dados/interacoes.csv`](dados/interacoes.csv) e metadados da coleta em [`dados/coleta_meta.json`](dados/coleta_meta.json); para refazer a coleta, veja [Coleta dos dados do GitHub](#coleta-dos-dados-do-github-etapa-2) |
+| 6 | Grafos exportados para o Gephi | `saida/*.gexf` (as quatro redes), `saida/analise/*.gexf` (com PageRank e comunidades; `*-gephi.gexf` é o arquivo pronto para o Gephi) e `saida/demo/*.gexf` (demonstração da Etapa 1). São gerados por `python -m app.etapa2`, `python -m app.resultados` e `python -m app.demo`, e já vêm prontos no .zip da entrega |
+| 7 | Relatório final em PDF e fontes LaTeX | PDF em `relatorio/relatorio.pdf` no .zip da entrega; fontes em [`relatorio/`](relatorio/) (`main.tex`, `secoes/`, `referencias.bib`, template SBC, `gerado/` e `figuras/`) |
+| 8 | README com instalação, execução e reprodução | este arquivo: [Como rodar](#como-rodar) e [Reprodução completa](#reprodução-completa) |
+
 ## Estrutura
 
 ```
@@ -53,9 +68,22 @@ trabalho-grafos/
 │   ├── test_label_propagation.py # testes do Label Propagation e da modularidade
 │   ├── test_resultados.py        # testes do gerador de resultados
 │   └── test_entrega.py           # testes do empacotamento
-├── relatorio/                    # relatório SBC: main.tex, secoes/, referencias.bib, template
+├── dados/
+│   ├── interacoes.csv            # interações normalizadas usadas na análise (versionado)
+│   ├── coleta_meta.json          # período, data e totais da coleta
+│   └── brutos/                   # cache da coleta (não versionado, fica fora da entrega)
+├── saida/                        # .gexf gerados (não versionados; vêm prontos no .zip)
+│   ├── <rede>.gexf               # as 4 redes: discussoes, issues, revisao, consolidado
+│   ├── analise/                  # <rede>-pagerank, <rede>-comunidades e <rede>-gephi.gexf
+│   └── demo/                     # grafos da demonstração da Etapa 1
+├── relatorio/                    # relatório no modelo da SBC
+│   ├── main.tex                  # documento principal
+│   ├── secoes/                   # uma seção por arquivo (01-introducao … 10-contribuicoes)
+│   ├── referencias.bib
+│   ├── sbc-template.sty, sbc.bst # template da SBC
 │   ├── gerado/                   # tabelas e gráfico gerados por app.resultados (não editar)
-│   └── figuras/                  # figura do Gephi e o programa que a gera
+│   ├── figuras/                  # figura do Gephi e o programa que a gera
+│   └── relatorio.pdf             # PDF compilado (no .zip da entrega)
 ├── docs/                         # especificações de design (ler antes de implementar)
 │   ├── planejamento.md
 │   ├── especificacao-biblioteca.md
