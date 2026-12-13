@@ -77,10 +77,10 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
+from coleta.modelo import PERIODO
+
 REPOSITORIO = "scikit-learn/scikit-learn"
-# Período de análise: INICIO <= timestamp < FIM (FIM exclusivo).
-INICIO = "2025-12-01T00:00:00Z"
-FIM = "2026-12-01T00:00:00Z"
+INICIO, FIM = PERIODO  # INICIO <= timestamp < FIM (FIM exclusivo)
 
 URL_GRAPHQL = "https://api.github.com/graphql"
 PASTA_BRUTOS = Path("dados") / "brutos"
@@ -835,8 +835,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         description="Coleta issues e PRs do GitHub (GraphQL) para dados/brutos/.",
     )
     parser.add_argument("--repositorio", default=REPOSITORIO, help=f"dono/nome (padrão: {REPOSITORIO})")
-    parser.add_argument("--inicio", type=_dataIso, default=INICIO, help="início do período, inclusivo (padrão: 2025-12-01)")
-    parser.add_argument("--fim", type=_dataIso, default=FIM, help="fim do período, exclusivo (padrão: 2026-12-01)")
+    parser.add_argument("--inicio", type=_dataIso, default=INICIO, help=f"início do período, inclusivo (padrão: {INICIO[:10]})")
+    parser.add_argument("--fim", type=_dataIso, default=FIM, help=f"fim do período, exclusivo (padrão: {FIM[:10]})")
     parser.add_argument("--pasta", type=Path, default=PASTA_BRUTOS, help=f"pasta do cache (padrão: {PASTA_BRUTOS})")
     parser.add_argument("--tipos", nargs="+", choices=TIPOS_ARTEFATO, default=list(TIPOS_ARTEFATO))
     parser.add_argument("--refazer", action="store_true", help="apaga o cache dos --tipos pedidos e os coleta do zero")
