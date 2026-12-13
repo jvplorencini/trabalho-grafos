@@ -11,15 +11,10 @@ Biblioteca própria de grafos + análise de rede de colaboração do GitHub
 
 | Integrante | GitHub | Etapa 1 | Etapa 2 |
 |---|---|---|---|
-| **André** | `Aklages` | `AdjacencyMatrixGraph`, `AdjacencyListGraph`, conferência no Gephi | coleta dos dados do GitHub, normalização e filtros |
-| **Filipe** | `fillmello` | — | — |
-| **João Vitor** | `jvplorencini` | validações da base, demonstração, testes, documentação | construção dos grafos, PageRank, Label Propagation, aplicação de terminal, empacotamento da entrega |
+| **André Kirst Lages** | `Aklages` | `AdjacencyMatrixGraph`, `AdjacencyListGraph`, conferência no Gephi | coleta dos dados do GitHub, normalização e filtros |
+| **João Vitor Porto Lorencini** | `jvplorencini` | validações da base, demonstração, testes, documentação | construção dos grafos, PageRank, Label Propagation, aplicação de terminal, resultados e figura do Gephi, relatório, empacotamento da entrega |
 
-Análise dos resultados, relatório e apresentação são de todos. O relatório final
-deve explicitar a contribuição individual de cada um.
-
-> As tarefas individuais do Filipe (#3, #6, #9, #10) foram repartidas: #3 e #6 com
-> o André; #9 e #10 com o João Vitor.
+A apresentação é dos dois. O relatório traz a contribuição individual de cada um.
 
 O andamento de cada tarefa fica nas *issues* do repositório e no quadro do GitHub
 Projects **Trabalho Grafos** (colunas Backlog → Ready → In progress → In review → Done).
@@ -322,16 +317,16 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 |---|---|---|---|
 | #7 | Coletor do GitHub (GraphQL + token em `.env`): paginação, rate limit, erros, cache em `dados/` | André | ✅ PR #20 |
 | #8 | Normalização em `Interacao`, filtros (bots, `ghost`, self-interações), deduplicação + testes | André | ✅ PR #29 |
-| #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ✅ |
+| #9 | Construção dos 4 grafos (`addOrAccumulate`) + mapa login ↔ índice + exportação para o Gephi com os logins | João Vitor | ✅ PR #31 |
 | #10 | PageRank ponderado (normal e reverso; ponderado × não ponderado) + testes | João Vitor | ✅ PR #21/#23 |
 | #11 | Label Propagation ponderado + modularidade `Q` + testes | João Vitor | ✅ PR #18 |
-| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ✅ |
-| #13 | Análise: tabelas, gráficos e visualizações no Gephi | todos | ⬜ |
-| #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | todos | ⬜ |
-| #26 | Relatório: descrição da biblioteca (seção 3) | André | ⬜ |
-| #27 | Relatório: coleta e modelagem (seção 4) | André | ⬜ |
-| #15 | Apresentação e demonstração | todos | ⬜ |
-| #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | 🔧 `python -m app.entrega` |
+| #12 | Aplicação de terminal: carregar dados, construir grafos, V/E, algoritmos, consultas, exportação | João Vitor | ✅ PR #28/#31/#33 |
+| #13 | Análise: tabelas, gráficos e visualizações no Gephi | João Vitor | ✅ PR #35/#38 |
+| #14 | Relatório SBC (7–15 páginas) com contribuições individuais + PDF e fontes LaTeX | João Vitor | ✅ PR #32–#36/#38 |
+| #26 | Relatório: descrição da biblioteca (seção 3) | João Vitor | ✅ PR #32 |
+| #27 | Relatório: coleta e modelagem (seção 4) | João Vitor | ✅ PR #32 |
+| #15 | Apresentação e demonstração | André e João Vitor | ⬜ |
+| #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | ✅ PR #37 (`python -m app.entrega`) |
 
 ## Git / GitHub Classroom
 
