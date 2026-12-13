@@ -1,210 +1,116 @@
 % Seção 5 do relatório: metodologia de construção dos grafos e implementação dos algoritmos.
-% Incluir no documento principal com \input{secoes/05-metodologia}.
-% Depende dos rótulos sec:fundamentacao (seção 2), sec:biblioteca e sec:coleta (seções 3 e 4).
+% Versão condensada para o limite de páginas; detalhes em docs/ e nas docstrings de analise/.
 
 \section{Metodologia}\label{sec:metodologia}
 
-\subsection{Etapas do processamento}
+\subsection{Construção das redes}
 
-O processamento segue uma sequência fixa de etapas, cada uma implementada em um
-módulo próprio, que se comunicam por interfaces definidas previamente pelo grupo:
+O processamento segue uma sequência fixa: coleta, normalização
+(Seção~\ref{sec:coleta}), carga do arquivo de interações, construção do mapa de
+usuários, construção das redes, análise e exportação. Como a biblioteca fixa o
+número de vértices na criação do grafo, o mapa de usuários é construído antes
+das redes. Cada interação $u \rightarrow v$ de peso $w$ é então aplicada à rede
+do seu tipo e à consolidada: se a aresta não existe, é criada com
+\texttt{addEdge} e recebe o peso $w$ com \texttt{setEdgeWeight}; se existe, $w$
+é somado ao peso atual.
 
-\begin{enumerate}
-  \item \textbf{Coleta}: respostas da API gravadas em cache local
-  (Seção~\ref{sec:coleta}).
-  \item \textbf{Normalização}: geração do arquivo de interações válidas,
-  já filtradas e deduplicadas.
-  \item \textbf{Carga}: leitura do arquivo, validando cada linha.
-  \item \textbf{Mapa de usuários}: atribuição de um índice a cada login.
-  \item \textbf{Construção}: instanciação das quatro redes com a biblioteca da
-  Etapa~1 e inserção das arestas.
-  \item \textbf{Análise}: execução do PageRank e do Label Propagation sobre
-  cada rede.
-  \item \textbf{Apresentação}: consulta dos resultados e exportação para o Gephi.
-\end{enumerate}
-
-A ordem das etapas~4 e~5 é imposta pela biblioteca: como o número de vértices é
-fixado na criação do grafo, é preciso conhecer todos os usuários antes de
-instanciar as redes. O mapa é construído com uma passada sobre as interações, e
-cada rede é criada com o mesmo número de vértices. Em seguida, cada interação
-$u \rightarrow v$ de peso $w$ é aplicada à rede do seu tipo e à rede consolidada
-por meio da API da biblioteca: se a aresta $(u, v)$ não existe, ela é criada com
-\texttt{addEdge} e recebe o peso $w$ com \texttt{setEdgeWeight}, substituindo o
-peso padrão~1,0. Se já existe, $w$ é somado ao peso atual. O tamanho das redes
-resultantes está na Tabela~\ref{tab:redes}.
-
-Os dois algoritmos foram implementados pelo grupo, sem bibliotecas de grafos.
-Eles recebem um grafo da classe abstrata e o percorrem apenas pelos métodos
-públicos da biblioteca: \texttt{getVertexCount}, \texttt{getSuccessors},
-\texttt{getPredecessors}, \texttt{hasEdge} e \texttt{getEdgeWeight}. Por isso,
-funcionam com as duas representações e produzem o mesmo resultado em ambas.
-Os resultados são listas indexadas pelo vértice, convertidas em logins pelo
-mapa de usuários apenas na apresentação. A fundamentação dos dois métodos está
-na Seção~\ref{sec:fundamentacao}. Esta seção descreve as escolhas de
-implementação.
+Os dois algoritmos foram implementados pelo grupo, sem bibliotecas de grafos, e
+percorrem o grafo apenas pelos métodos públicos da classe abstrata
+(Seção~\ref{sec:biblioteca}). Por isso, produzem o mesmo resultado nas duas
+representações. A fundamentação está na Seção~\ref{sec:fundamentacao}; aqui
+são descritas as escolhas de implementação.
 
 \subsection{PageRank ponderado}
 
-O PageRank \cite{page1999} foi implementado por iteração de potência sobre o
-grafo direcionado e ponderado. Partindo da distribuição uniforme $PR(v) = 1/N$,
-cada iteração calcula
+O PageRank \cite{page1999} foi implementado por iteração de potência. Partindo
+de $PR(v) = 1/N$, cada iteração calcula
 \begin{equation}
 PR'(v) = \frac{1-d}{N} + d \left( \sum_{u \in \mathrm{pred}(v)}
   PR(u)\,\frac{w(u,v)}{W_{\mathrm{out}}(u)}
   \;+\; \sum_{u \in D} \frac{PR(u)}{N} \right),
 \label{eq:pagerank}
 \end{equation}
-em que $N$ é o número de vértices, $d$ é o fator de amortecimento, $w(u,v)$ é
-o peso da aresta e $W_{\mathrm{out}}(u)$ é a \textbf{força de saída} de $u$, a
-soma dos pesos das arestas que saem de $u$. Assim, o ``surfista aleatório''
-segue cada aresta com probabilidade proporcional ao seu peso. A força de saída
-não deve ser confundida com o grau de saída, que conta arestas e é o que a
-biblioteca devolve em \texttt{getVertexOutDegree}.
+em que $W_{\mathrm{out}}(u)$ é a \textbf{força de saída} de $u$, a soma dos
+pesos das arestas que saem dele, e não o grau de saída. Assim, o ``surfista
+aleatório'' segue cada aresta com probabilidade proporcional ao seu peso. O
+conjunto $D$ reúne os vértices sem saída, cujo valor é redistribuído
+igualmente entre todos; sem isso, a soma dos valores deixaria de ser~1. O caso
+é frequente aqui, pois muitos usuários só recebem interações.
 
-O conjunto $D$ reúne os vértices \emph{sem saída}, com $W_{\mathrm{out}} = 0$,
-cujo PageRank é redistribuído igualmente entre todos os vértices. Sem essa
-redistribuição, a massa desses vértices se perderia a cada iteração e a soma dos
-valores deixaria de ser~1. O caso é frequente nas redes estudadas, por exemplo
-para usuários que só recebem interações. Um vértice isolado, que também não
-tem saída, recebe apenas a parcela distribuída igualmente a todos.
-
-Foram usados os parâmetros clássicos: $d = 0{,}85$. A iteração para quando a
-diferença entre duas iterações, na norma $L_1$, fica abaixo de $\varepsilon =
-10^{-8}$, ou ao atingir 100 iterações. As probabilidades de transição
-$w(u,v)/W_{\mathrm{out}}(u)$ são calculadas uma única vez, percorrendo cada
-aresta com \texttt{getSuccessors}. Com isso, cada iteração custa $O(N + M)$,
-em que $M$ é o número de arestas, também na representação por matriz, em que
-consultar os predecessores de um vértice custaria $O(N)$.
-
-O PageRank é executado em duas variantes, que respondem a perguntas diferentes:
+Foram usados $d = 0{,}85$ e o critério de parada de diferença menor que
+$\varepsilon = 10^{-8}$ na norma $L_1$, com limite de 100 iterações. As
+probabilidades de transição são calculadas uma única vez, o que dá custo
+$O(N + M)$ por iteração também na representação por matriz. O método é
+executado em duas variantes:
 
 \begin{itemize}
-  \item \textbf{Normal ou reverso.} Com a direção ator $\rightarrow$ autor, o
-  PageRank do grafo original destaca os usuários cujo trabalho atrai
-  engajamento. No grafo reverso, construído com as mesmas arestas em sentido
-  oposto, ele destaca os usuários que agem sobre o trabalho dos outros:
-  revisores, quem integra PRs e quem fecha issues.
+  \item \textbf{Normal ou reverso.} No grafo original, o PageRank destaca quem
+  tem o trabalho que atrai engajamento. No grafo reverso, com as arestas em
+  sentido oposto, destaca quem age sobre o trabalho dos outros: revisores, quem
+  integra PRs e quem fecha issues.
   \item \textbf{Ponderado ou não ponderado.} Na versão não ponderada, todas as
-  arestas têm peso~1. A comparação mostra quanto os pesos alteram o ranking.
+  arestas têm peso~1; a comparação mostra o efeito dos pesos no ranking.
 \end{itemize}
 
-Nas quatro redes e nas quatro combinações de variantes, o método convergiu em
-todos os casos, com 9 a 83 iterações.
+O método convergiu em todas as redes e variantes, com 9 a 83 iterações.
 
 \subsection{Label Propagation ponderado}
 
-O Label Propagation \cite{raghavan2007} detecta comunidades fazendo cada vértice
-adotar o rótulo predominante entre os seus vizinhos. Como uma comunidade de
-colaboração não tem direção, o grafo é tratado como \textbf{não direcionado e
-ponderado}. Os vizinhos de $v$ são a união, sem repetição, de seus sucessores e
-predecessores, e o peso entre $u$ e $v$ é $w(u,v) + w(v,u)$, considerando
-apenas as arestas existentes. Essa vizinhança ponderada é montada uma única vez,
-percorrendo cada aresta.
+No Label Propagation \cite{raghavan2007}, cada vértice adota o rótulo
+predominante entre os vizinhos. Como colaboração não tem direção, o grafo é
+tratado como \textbf{não direcionado}: os vizinhos de $v$ são seus sucessores e
+predecessores, e o peso entre $u$ e $v$ é $w(u,v) + w(v,u)$.
 
 Cada vértice começa com um rótulo próprio. A cada rodada, os vértices são
-visitados em uma nova ordem aleatória, e cada um adota o rótulo com a maior
-soma de pesos entre os vizinhos. A atualização é \emph{assíncrona}: um vértice
-já usa os rótulos atualizados na mesma rodada, o que evita as oscilações da
-versão síncrona. O algoritmo para quando uma rodada inteira não altera nenhum
-rótulo, ou ao atingir 100 rodadas. Os detalhes de implementação são:
+visitados em ordem aleatória, e cada um adota o rótulo de maior soma de pesos
+entre os vizinhos. A atualização é \emph{assíncrona}, o que evita as oscilações
+da versão síncrona, e o algoritmo para quando uma rodada não altera nenhum
+rótulo (limite de 100 rodadas). Em caso de empate, o rótulo atual é mantido se
+estiver entre os mais votados; caso contrário, um deles é sorteado. Sem essa
+regra, um vértice empatado trocaria de rótulo indefinidamente. Os sorteios usam
+um gerador com semente fixa, de modo que a mesma semente produz sempre o mesmo
+resultado. Os vértices isolados formam comunidades triviais, que não são
+contadas na análise.
 
-\begin{itemize}
-  \item \textbf{Desempate.} Se o rótulo atual do vértice está entre os mais
-  votados, ele é mantido. Caso contrário, um dos mais votados é sorteado. Sem
-  essa regra, um vértice empatado trocaria de rótulo a cada rodada e o algoritmo
-  não pararia. Com ela, vale o critério de parada do artigo original: ao final,
-  todo vértice tem um rótulo de peso máximo entre os vizinhos.
-  \item \textbf{Reprodutibilidade.} Todos os sorteios, tanto da ordem quanto do
-  desempate, usam um gerador pseudoaleatório com semente fixa. A mesma semente
-  produz sempre o mesmo resultado.
-  \item \textbf{Rótulos.} Os rótulos finais são renumerados como $0, 1, \dots,
-  k-1$, na ordem de aparição.
-  \item \textbf{Vértices isolados.} Um vértice sem arestas na rede forma uma
-  comunidade sozinho. Como o mapa de usuários é o mesmo nas quatro redes, essas
-  comunidades triviais são numerosas nas redes específicas (Tabela~\ref{tab:redes})
-  e não são contadas na análise.
-\end{itemize}
-
-Com a semente~42, o método convergiu nas quatro redes em 3 a 8 rodadas, e
-cada execução levou menos de 0,1~s. O resultado, porém, depende da semente.
-Repetindo a execução com as sementes 0 a 9, a modularidade das comunidades
-variou pouco nas redes de discussões (0,10 a 0,12) e de gerenciamento de issues
-(0,54 a 0,58), mas muito nas redes de revisão (0,02 a 0,23) e consolidada (0,03
-a 0,24). Por isso, a análise executa o método com as sementes 0 a 9 em cada
-rede, informa a faixa de modularidade obtida e apresenta a execução de maior
-modularidade. Essa escolha é do grupo: Raghavan et al. propõem, em vez disso,
-agregar as execuções, mantendo juntos apenas os vértices que ficam na mesma
-comunidade em todas.
+O resultado depende da semente. Com as sementes 0 a 9, a modularidade variou
+pouco nas redes de discussões (0,10 a 0,12) e de issues (0,54 a 0,58), mas
+muito nas de revisão (0,02 a 0,23) e consolidada (0,03 a 0,24). Por isso, a
+análise executa as dez sementes em cada rede, informa a faixa de modularidade e
+apresenta a execução de maior modularidade. Essa escolha é do grupo:
+o artigo original \cite{raghavan2007} propõe, em vez disso, agregar as execuções.
 
 \subsection{Modularidade}
 
 A qualidade das comunidades é medida pela modularidade \cite{newman2004},
-calculada sobre o mesmo grafo não direcionado e ponderado usado pelo Label
-Propagation:
+sobre o mesmo grafo não direcionado e ponderado:
 \begin{equation}
 Q = \sum_{c} \left[ \frac{L_c}{m} - \left( \frac{D_c}{2m} \right)^2 \right],
 \label{eq:modularidade}
 \end{equation}
-em que $L_c$ é a soma dos pesos das arestas internas à comunidade $c$, $D_c$
-é a soma das forças dos vértices de $c$ e $m$ é a soma de todos os pesos. A
-\emph{força} de um vértice é a soma dos pesos de todas as arestas incidentes a
-ele, de entrada e de saída, seguindo a generalização da modularidade para redes
-ponderadas \cite{newman2004weighted}. $Q$ varia de cerca de $-0{,}5$ a 1, e
-valores maiores indicam mais arestas dentro das comunidades do que o esperado
-ao acaso. Em um grafo sem arestas ($m = 0$) a modularidade não é definida, e a
-implementação retorna~0 por convenção. A soma de $L_c$ percorre apenas as
-arestas existentes, e não todos os pares de vértices, o que mantém o custo em
-$O(N + M)$.
+em que $L_c$ é a soma dos pesos internos à comunidade $c$, $D_c$ é a soma das
+forças dos seus vértices e $m$ é a soma de todos os pesos. A força de um
+vértice é a soma dos pesos de todas as arestas incidentes, como na
+generalização para redes ponderadas \cite{newman2004weighted}. Valores maiores
+indicam mais arestas dentro das comunidades do que o esperado ao acaso. Em um
+grafo sem arestas, $Q$ não é definida, e a implementação retorna~0.
 
-\subsection{Aplicação e reprodutibilidade}
+\subsection{Aplicação e validação}
 
-As etapas~3 a~7 são executadas pela aplicação de terminal
-(\texttt{python -m app.etapa2}). Por um menu, ela permite:
+A aplicação de terminal (\texttt{python -m app.etapa2}) carrega os dados,
+constrói as redes, lista os $k$ usuários de maior PageRank em cada variante ao
+lado do grau e da força, exibe as comunidades e a modularidade, consulta um
+usuário e exporta as redes para o Gephi. A opção \texttt{-{}-tudo} executa tudo
+sem interação, e \texttt{-{}-seeds} define as sementes do Label Propagation.
+O processamento é determinístico e, com os dados do scikit-learn, leva menos de
+um segundo. As tabelas e a figura da Seção~\ref{sec:resultados} são geradas
+por \texttt{python -m app.resultados}.
 
-\begin{itemize}
-  \item carregar os dados e construir as quatro redes, exibindo o número de
-  vértices, de arestas e de vértices isolados de cada uma;
-  \item listar os $k$ usuários de maior PageRank em qualquer variante, ao lado
-  do grau e da força correspondentes, para distinguir volume de participação de
-  importância estrutural;
-  \item exibir as comunidades e a modularidade de cada rede;
-  \item consultar um usuário: seus graus, PageRank e posição no ranking em cada
-  rede, e a comunidade a que pertence;
-  \item exportar as quatro redes para o Gephi, com os logins como rótulos.
-\end{itemize}
-
-A opção \texttt{-{}-tudo} executa todas as etapas sem interação e imprime os
-resultados usados neste artigo. A opção \texttt{-{}-seeds} define as sementes do
-Label Propagation, por padrão de 0 a 9. Todo o processamento é determinístico: o
-arquivo de interações é versionado no repositório, os índices dos usuários
-seguem uma ordem fixa e o Label Propagation usa sementes fixas. Com os dados
-do scikit-learn, a aplicação completa, da carga dos dados à exportação, leva
-menos de um segundo.
-
-\subsection{Validação}
-
-Além dos testes da biblioteca (Seção~\ref{sec:biblioteca}), cada etapa da
-Etapa~2 tem testes automatizados, que rodam nas duas representações:
-
-\begin{itemize}
-  \item \textbf{Construção (27 casos).} Sobre um conjunto de 15 interações
-  escritas à mão, verificam cada aresta e cada peso das quatro redes, além de
-  propriedades gerais: a rede consolidada é a soma das outras três, e o peso
-  total é igual à soma dos pesos das interações.
-  \item \textbf{PageRank (163 casos).} Além de um valor calculado
-  analiticamente, comparam o resultado com uma implementação independente, que
-  usa a matriz de transição completa, em 15 grafos aleatórios. Verificam também
-  propriedades do método: a soma dos valores é~1, multiplicar todos os pesos por
-  uma constante não altera o resultado e o reverso do reverso é o grafo original.
-  \item \textbf{Label Propagation e modularidade (194 casos).} Verificam
-  comunidades conhecidas, como duas cliques ligadas por uma aresta fraca, a
-  regra de desempate, a reprodutibilidade com semente fixa e valores de
-  modularidade calculados à mão.
-  \item \textbf{Aplicação (19 casos).} Executam o menu e o modo
-  \texttt{-{}-tudo} de ponta a ponta sobre o conjunto de exemplo.
-\end{itemize}
-
-Para conferir se os testes de fato detectam erros, foram introduzidos
-propositalmente erros comuns no código. Entre eles estavam usar o grau no lugar
-da força, não redistribuir o PageRank dos vértices sem saída, inverter a
-direção das arestas e não acumular os pesos. Todos foram detectados.
+Cada etapa tem testes automatizados, executados nas duas representações. A
+construção é conferida aresta a aresta. O PageRank é comparado com uma
+implementação independente, que usa a matriz de transição completa, em grafos
+aleatórios, e verificado em propriedades como soma~1 e invariância à escala dos
+pesos. O Label Propagation é testado em comunidades conhecidas, como duas
+cliques ligadas por uma aresta fraca, e a modularidade, em valores calculados à
+mão. Para conferir os próprios testes, foram introduzidos de propósito erros
+comuns, como usar o grau no lugar da força, não redistribuir o valor dos
+vértices sem saída e inverter a direção das arestas: todos foram detectados.

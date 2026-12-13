@@ -1,0 +1,39 @@
+% Seção 7 do relatório: limitações.
+
+\section{Limitações}\label{sec:limitacoes}
+
+\textbf{Dados.} A análise cobre um único repositório e um único ano, e não
+captura a evolução da comunidade ao longo do tempo. Algumas formas de
+colaboração ficam de fora do modelo:
+
+\begin{itemize}
+  \item menções a usuários nos comentários;
+  \item comentários feitos nas linhas de código durante uma revisão, que
+  contam apenas como parte da revisão;
+  \item PRs fechados sem integração;
+  \item a colaboração fora do GitHub, como em listas de discussão e reuniões.
+\end{itemize}
+
+A identificação de bots combina o tipo de conta informado pela API com uma
+lista mantida à mão. Uma conta automatizada que a API classifique como usuário
+comum e que não esteja na lista permaneceria nos dados. Contas diferentes de
+uma mesma pessoa não são unificadas.
+
+\textbf{Modelagem.} Os pesos usados são os sugeridos no enunciado e expressam
+uma hipótese sobre o esforço de cada ação, não uma medida dele. Outros pesos
+mudariam o topo dos rankings, como indica a diferença entre as versões
+ponderada e não ponderada do PageRank. Como as quatro redes compartilham o
+mesmo conjunto de vértices, as redes específicas têm muitos vértices isolados.
+Eles não afetam as conclusões, mas precisam ser descontados nas contagens.
+
+\textbf{Métodos.} O PageRank pode superestimar vértices que formam ciclos
+curtos com poucas arestas de saída, como os pares de usuários que só agem
+sobre o trabalho um do outro (Seção~\ref{sec:resultados}). O Label Propagation não tem solução
+única, e nas redes de revisão e consolidada a modularidade variou de 0,02 a
+0,24 entre as sementes. Escolher a execução de maior modularidade é uma decisão
+do grupo; agregar as execuções, como sugerem os autores do método, poderia
+produzir comunidades menores e mais estáveis. A modularidade tem um limite de
+resolução \cite{fortunato2007}, e as pontes entre grupos foram identificadas
+por uma medida simples, a fração do peso de cada usuário que liga a outras
+comunidades. A centralidade de intermediação mediria esse papel de forma
+mais direta.

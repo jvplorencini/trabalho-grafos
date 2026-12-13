@@ -1,179 +1,97 @@
 % Seção 3 do relatório: descrição da biblioteca (issue #26).
-% Incluir no documento principal com \input{secoes/03-biblioteca}.
+% Versão condensada para o limite de páginas; detalhes em docs/especificacao-biblioteca.md.
 
 \section{Descrição da biblioteca}\label{sec:biblioteca}
 
-A biblioteca foi implementada em Python, no pacote \texttt{grafos}, e representa
-grafos simples e direcionados: não há laços nem arestas múltiplas. O número de
-vértices é fixado na criação, e os vértices são identificados pelos índices
-$0, 1, \dots, n-1$. Os métodos públicos mantêm os nomes da API definida no
-enunciado (\texttt{addEdge}, \texttt{getVertexInDegree}, \texttt{exportToGEPHI}
-etc.), e as duas representações exigidas, por matriz e por lista de adjacência,
-oferecem exatamente a mesma interface.
+A biblioteca, escrita em Python no pacote \texttt{grafos}, representa grafos
+simples e direcionados com $n$ vértices, numerados de $0$ a $n-1$ e fixados na
+criação. Os métodos públicos mantêm os nomes da API do enunciado, e as duas
+representações exigidas oferecem exatamente a mesma interface.
 
 \subsection{Arquitetura}
 
-A biblioteca tem três classes e uma hierarquia de exceções. A classe abstrata
-\texttt{AbstractGraph} define a API e concentra todo comportamento que não depende
-da forma de armazenamento. As classes concretas \texttt{AdjacencyMatrixGraph} e
-\texttt{AdjacencyListGraph} implementam apenas o armazenamento das arestas e as
-consultas que dependem dele.
+A classe abstrata \texttt{AbstractGraph} define a API e concentra todo
+comportamento que não depende do armazenamento. As classes
+\texttt{AdjacencyMatrixGraph} e \texttt{AdjacencyListGraph} implementam apenas
+o armazenamento das arestas e as consultas que dependem dele: existência,
+graus, pesos de arestas e listas de vizinhos.
 
-O princípio adotado foi manter as \emph{invariantes} da estrutura na classe base.
 As operações que alteram o grafo seguem o padrão \emph{template method}
-\cite{gamma1994}: \texttt{addEdge} e \texttt{removeEdge} são implementados uma
-única vez na classe abstrata, que valida os índices, rejeita laços, garante a
-idempotência da inserção e atualiza o contador de arestas. Só depois disso
-chamam os métodos protegidos \texttt{\_putEdge} e \texttt{\_deleteEdge}, que cada
-representação implementa. Assim, nenhuma subclasse consegue deixar o contador de
-arestas inconsistente ou aceitar um laço, e a validação não se repete nas duas
-implementações. A Tabela~\ref{tab:camadas} mostra onde cada método da API é
-implementado.
+\cite{gamma1994}. \texttt{addEdge} e \texttt{removeEdge} são implementados uma
+única vez na base, que valida os índices, rejeita laços, garante a idempotência
+da inserção e mantém o contador de arestas. Só então chamam os métodos
+\texttt{\_putEdge} e \texttt{\_deleteEdge}, implementados por cada
+representação. Assim, nenhuma subclasse pode deixar o contador inconsistente
+ou aceitar um laço.
 
-\begin{table}[ht]
-\centering
-\caption{Distribuição dos métodos da API entre a classe base e as concretas}
-\label{tab:camadas}
-\begin{tabular}{|p{0.27\linewidth}|p{0.63\linewidth}|}
-\hline
-\textbf{Camada} & \textbf{Métodos} \\ \hline
-Classe base (comum) &
-  \texttt{getVertexCount}, \texttt{getEdgeCount}, \texttt{addEdge},
-  \texttt{removeEdge}, \texttt{isSuccessor}, \texttt{isPredecessor},
-  \texttt{isDivergent}, \texttt{isConvergent}, \texttt{isIncident},
-  \texttt{setVertexWeight}, \texttt{getVertexWeight}, \texttt{isConnected},
-  \texttt{isEmptyGraph}, \texttt{isCompleteGraph}, \texttt{exportToGEPHI} \\ \hline
-Classes concretas (abstratos na base) &
-  \texttt{hasEdge}, \texttt{getVertexInDegree}, \texttt{getVertexOutDegree},
-  \texttt{getEdgeWeight}, \texttt{setEdgeWeight}, \texttt{getSuccessors},
-  \texttt{getPredecessors}, \texttt{\_putEdge}, \texttt{\_deleteEdge} \\ \hline
-\end{tabular}
-\end{table}
+Os métodos derivados também ficam na base:
 
-Além da API obrigatória, as concretas implementam dois métodos auxiliares,
-\texttt{getSuccessors(u)} e \texttt{getPredecessors(u)}, que devolvem a lista de
-vizinhos de saída e de entrada de \texttt{u}. Eles permitem que a classe base
-implemente a verificação de conectividade e a exportação sem conhecer a
-representação, e são a única forma pela qual os algoritmos da Etapa~2 percorrem
-o grafo. Ambos devolvem os índices em \textbf{ordem crescente} nas duas
-representações. Com isso, qualquer percurso sobre o grafo, inclusive a
-exportação, produz o mesmo resultado independentemente da classe utilizada.
+\begin{itemize}
+  \item \texttt{isConnected} faz uma busca em largura que ignora a direção das
+  arestas;
+  \item \texttt{isCompleteGraph} compara o número de arestas com $n(n-1)$;
+  \item os pesos dos vértices ficam em um vetor comum às duas representações.
+\end{itemize}
 
-Os métodos derivados ficam na base porque se expressam pelos métodos
-fundamentais. \texttt{isSuccessor} e \texttt{isPredecessor} equivalem a
-\texttt{hasEdge}. \texttt{isConnected} verifica a conectividade fraca com uma
-busca em largura a partir do vértice~0, que trata como vizinhos de \texttt{u} a
-união de seus sucessores e predecessores. \texttt{isEmptyGraph} testa se o
-contador de arestas é zero. Como o grafo é simples, \texttt{isCompleteGraph}
-equivale a verificar se o número de arestas é $n(n-1)$. Os pesos dos vértices
-ficam em um vetor da própria classe base, porque não dependem da representação
-das arestas.
+Para isso, as concretas oferecem dois métodos auxiliares, \texttt{getSuccessors}
+e \texttt{getPredecessors}. Eles devolvem os vizinhos sempre em ordem
+crescente, de modo que qualquer percurso, inclusive a exportação, produz o
+mesmo resultado nas duas representações.
 
 \subsection{Representações}
 
-\textbf{Matriz de adjacência.} A classe \texttt{AdjacencyMatrixGraph} usa duas
-matrizes $n \times n$: uma booleana, que indica a existência da aresta, e uma de
-números reais, com o peso. A separação permite distinguir ``não existe aresta''
-de ``existe aresta com peso~0'', o que seria impossível com uma matriz única em
-que o zero indicasse ausência. O grau de saída de \texttt{u} é o número de
-entradas verdadeiras na linha \texttt{u}, e o grau de entrada é o número de
-entradas verdadeiras na coluna \texttt{u}.
-
-\textbf{Lista de adjacência.} A classe \texttt{AdjacencyListGraph} guarda, para
-cada vértice \texttt{u}, um dicionário que associa cada sucessor \texttt{v} ao
-peso da aresta $(u, v)$. Mantém também um \emph{índice reverso}: para cada
-vértice \texttt{v}, o conjunto dos seus predecessores. Sem esse índice, obter o
-grau de entrada ou os predecessores de um vértice exigiria percorrer as listas
-de todos os vértices. O custo é manter as duas estruturas consistentes, o que é
-feito em \texttt{\_putEdge} e \texttt{\_deleteEdge}. Como dicionários e conjuntos
-não preservam a ordem desejada, sucessores e predecessores são ordenados ao
-serem devolvidos.
-
-A Tabela~\ref{tab:complexidade} compara o custo das operações nas duas
-representações, considerando o caso médio das tabelas de dispersão usadas
-pelo Python.
+A \textbf{matriz} usa duas matrizes $n \times n$, uma booleana para a
+existência da aresta e outra para o peso. Assim, ``não há aresta'' se distingue
+de ``há aresta com peso~0''. A \textbf{lista} guarda, para cada vértice, um
+dicionário dos sucessores com o peso de cada aresta. Ela mantém também um
+\emph{índice reverso} com o conjunto dos predecessores de cada vértice, que
+evita percorrer todas as listas para obter o grau de entrada. A
+Tabela~\ref{tab:complexidade} compara os custos.
 
 \begin{table}[ht]
 \centering
 \caption{Complexidade das operações ($n$ vértices, $m$ arestas, $d$ grau do vértice)}
 \label{tab:complexidade}
+\small
 \begin{tabular}{|l|c|c|}
 \hline
 \textbf{Operação} & \textbf{Matriz} & \textbf{Lista} \\ \hline
 Memória & $O(n^2)$ & $O(n + m)$ \\ \hline
-\texttt{hasEdge}, \texttt{addEdge}, \texttt{removeEdge} & $O(1)$ & $O(1)$ \\ \hline
-\texttt{getEdgeWeight}, \texttt{setEdgeWeight} & $O(1)$ & $O(1)$ \\ \hline
-\texttt{getVertexInDegree}, \texttt{getVertexOutDegree} & $O(n)$ & $O(1)$ \\ \hline
-\texttt{getSuccessors}, \texttt{getPredecessors} & $O(n)$ & $O(d \log d)$ \\ \hline
+Inserir, remover, consultar aresta e peso & $O(1)$ & $O(1)$ \\ \hline
+Graus de entrada e de saída & $O(n)$ & $O(1)$ \\ \hline
+Sucessores e predecessores (ordenados) & $O(n)$ & $O(d \log d)$ \\ \hline
 \end{tabular}
 \end{table}
 
-A diferença de memória é decisiva nas redes da Etapa~2. Com os 1.477 usuários
-do repositório analisado (Seção~\ref{sec:coleta}), os quatro grafos ocupam cerca
-de 134~MiB na representação por matriz e 2,5~MiB na representação por lista,
-porque essas redes são muito esparsas: o grafo consolidado tem 2.674 arestas,
-contra mais de dois milhões de pares possíveis. Por isso, a construção dos grafos
-da Etapa~2 usa a lista de adjacência por padrão. A matriz continua disponível e
-produz os mesmos resultados.
+As redes da Etapa~2 são muito esparsas: a rede consolidada tem 2.674 arestas
+entre 1.477 vértices, contra mais de dois milhões de pares possíveis. Por isso,
+os quatro grafos ocupam cerca de 134~MiB como matriz e 2,5~MiB como lista, e a
+lista é a representação usada por padrão na análise.
 
-\subsection{Decisões técnicas}
-
-O enunciado deixa a cargo do grupo alguns comportamentos. As decisões tomadas
-foram:
+\subsection{Decisões técnicas e validação}
 
 \begin{itemize}
-  \item \textbf{Pesos iniciais.} Todo vértice começa com peso~0,0, e toda
-  aresta recebe peso~1,0 ao ser inserida. Na Etapa~2, o peso das arestas é
-  sempre definido explicitamente após a inserção.
-  \item \textbf{Exceções.} Todas as exceções da biblioteca derivam de
-  \texttt{GraphError}. Índice fora de $[0, n-1]$ ou que não seja inteiro gera
-  \texttt{InvalidVertexError}. Um valor booleano também é rejeitado, porque em
-  Python \texttt{bool} é subclasse de \texttt{int} e \texttt{True} passaria
-  despercebido como o vértice~1. A tentativa de inserir um laço gera
-  \texttt{SelfLoopError}. Consultar ou alterar o peso de uma aresta inexistente,
-  ou removê-la, gera \texttt{EdgeNotFoundError}. Toda operação que lança exceção
-  deixa o grafo inalterado.
-  \item \textbf{Idempotência.} Repetir \texttt{addEdge} não duplica a aresta nem
-  altera o peso já definido. Remover e inserir de novo restaura o peso padrão.
-  Ao contrário da inserção, a remoção de uma aresta inexistente é tratada como
-  operação inconsistente e lança exceção.
-  \item \textbf{Divergência e convergência.} \texttt{isDivergent} e
-  \texttt{isConvergent} exigem duas arestas existentes \emph{e distintas}, com a
-  mesma origem ou o mesmo destino. Uma aresta comparada consigo mesma não é
-  considerada divergente nem convergente.
-  \item \textbf{Grafos triviais.} Com 0 ou 1 vértice, \texttt{isConnected} e
-  \texttt{isCompleteGraph} retornam verdadeiro, por vacuidade. Assim, o grafo
-  sem vértices é ao mesmo tempo vazio e completo.
+  \item \textbf{Pesos iniciais.} Vértices começam com peso~0 e arestas, com
+  peso~1.
+  \item \textbf{Exceções.} Todas derivam de \texttt{GraphError}. Índice
+  inválido, inclusive um booleano, gera \texttt{InvalidVertexError}. Laço gera
+  \texttt{SelfLoopError}. Consultar, alterar o peso ou remover uma aresta
+  inexistente gera \texttt{EdgeNotFoundError}. Uma operação que falha não
+  altera o grafo.
+  \item \textbf{Idempotência.} Repetir a inserção não duplica a aresta nem
+  altera o seu peso.
+  \item \textbf{Divergência e convergência.} Exigem duas arestas distintas.
+  \item \textbf{Grafos triviais.} Grafos com 0 ou 1 vértice são conexos e
+  completos, por vacuidade.
 \end{itemize}
 
-\textbf{Exportação para o Gephi.} O método \texttt{exportToGEPHI} gera um
-arquivo GEXF \cite{gexf}, formato XML nativo do Gephi \cite{bastian2009}, usando
-apenas a biblioteca padrão do Python. O arquivo declara as arestas como
-direcionadas, grava o peso de cada aresta no atributo \texttt{weight} e o peso
-de cada vértice como um atributo numérico, já que o Gephi não tem peso de vértice
-nativo. O método aceita, opcionalmente, um rótulo para cada vértice. Na Etapa~2,
-esse rótulo é o login do usuário no GitHub. Foi adotada a versão~1.2 do formato,
-reconhecida pelas versões atuais do Gephi. Os arquivos gerados foram abertos no
-Gephi Lite e conferidos quanto a rótulos, direção e pesos. Uma limitação observada é
-que o Gephi descarta, na importação, arestas com peso~0. A biblioteca aceita esse
-peso, mas ele não ocorre nas redes analisadas, em que todo peso é pelo menos~2.
+A exportação gera arquivos GEXF~1.2 \cite{gexf}, lidos pelo Gephi
+\cite{bastian2009}. Eles têm arestas direcionadas, o peso de cada aresta, o peso
+de cada vértice como atributo e, opcionalmente, um rótulo por vértice, que na
+Etapa~2 é o login do usuário. Os arquivos foram conferidos no Gephi Lite.
 
-\subsection{Validação}
-
-A biblioteca é acompanhada de 103 casos de teste unitário, executados com o
-\texttt{pytest}. Os testes rodam nas duas representações e cobrem:
-
-\begin{itemize}
-  \item os resultados esperados de cada operação;
-  \item os casos-limite, como grafos com 0 ou 1 vértice e a remoção seguida de
-  reinserção;
-  \item cada tipo de exceção, inclusive a verificação de que uma operação
-  inválida não altera o estado do grafo;
-  \item a equivalência entre as representações: uma mesma sequência de operações
-  deve produzir o mesmo estado nas duas classes, e os arquivos GEXF exportados
-  devem ser idênticos byte a byte.
-\end{itemize}
-
-Um programa de demonstração separado (\texttt{app/demo.py}) exercita todas as
-operações da API nas duas representações e exporta os grafos resultantes para o
-Gephi.
+A biblioteca tem 103 casos de teste unitário, executados nas duas
+representações. Eles cobrem os resultados esperados, os casos-limite e as
+exceções. Testam também a equivalência: a mesma sequência de operações deve
+levar ao mesmo estado nas duas classes e gerar arquivos GEXF idênticos byte a
+byte. Um programa separado demonstra todas as operações da API.
