@@ -40,3 +40,7 @@ relatorio/*.synctex.gz
 relatorio/main.pdf
 relatorio/*.zip
 /relatorio.zip
+
+# Pacote da entrega (python -m app.entrega)
+trabalho-grafos-entrega.zip
+trabalho-grafos-entrega.zip.parcial

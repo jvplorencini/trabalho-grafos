@@ -44,7 +44,9 @@ trabalho-grafos/
 │   └── label_propagation.py      # Label Propagation ponderado + modularidade Q
 ├── app/
 │   ├── demo.py                   # demonstração de toda a API nas duas representações
-│   └── etapa2.py                 # aplicação de terminal da Etapa 2
+│   ├── etapa2.py                 # aplicação de terminal da Etapa 2
+│   ├── resultados.py             # tabelas e gráfico do relatório + .gexf da análise
+│   └── entrega.py                # monta o .zip da entrega final
 ├── tests/
 │   ├── test_graphs.py            # testes unitários (rodam nas duas representações)
 │   ├── test_coletor.py           # testes do coletor (sem rede)
@@ -53,7 +55,11 @@ trabalho-grafos/
 │   ├── test_construcao.py        # testes da construção dos 4 grafos (exemplo + dados reais)
 │   ├── test_app_etapa2.py        # testes da aplicação (isolada e de ponta a ponta)
 │   ├── test_pagerank.py          # testes do PageRank
-│   └── test_label_propagation.py # testes do Label Propagation e da modularidade
+│   ├── test_label_propagation.py # testes do Label Propagation e da modularidade
+│   ├── test_resultados.py        # testes do gerador de resultados
+│   └── test_entrega.py           # testes do empacotamento
+├── relatorio/                    # relatório SBC: main.tex, secoes/, referencias.bib, template
+│   └── gerado/                   # tabelas e gráfico gerados por app.resultados (não editar)
 ├── docs/                         # especificações de design (ler antes de implementar)
 │   ├── planejamento.md
 │   ├── especificacao-biblioteca.md
@@ -185,6 +191,52 @@ q = modularidade(g, rotulos)
 grupos = comunidades(rotulos)          # listas de vértices, da maior para a menor
 ```
 
+### Resultados do relatório (Etapa 2)
+
+As tabelas e o gráfico da seção 6 saem direto dos dados, sem cópia à mão:
+
+```bash
+python -m app.resultados   # relatorio/gerado/*.tex + saida/analise/<rede>-{pagerank,comunidades}.gexf
+```
+
+Nos `.gexf` de `saida/analise/`, o peso do vértice é o PageRank (`-pagerank`) ou o
+índice da comunidade (`-comunidades`, 0 = a maior; −1 = sem aresta naquela rede).
+No Gephi, use-o para dimensionar ou colorir os vértices.
+
+Para compilar o relatório: `relatorio/` já tem o `sbc-template.sty` e o `sbc.bst`.
+Envie a pasta ao Overleaf (pdfLaTeX) ou rode `cd relatorio && latexmk -pdf main.tex`.
+
+### Reprodução completa
+
+Sem token e sem rede, a partir dos dados versionados:
+
+```bash
+pip install -r requirements.txt
+pytest -q                       # todos os testes
+python -m app.etapa2 --tudo     # constrói as redes, roda os algoritmos, grava saida/*.gexf
+python -m app.resultados        # gera as tabelas do relatório e os .gexf da análise
+```
+
+Para refazer também a coleta: configure o `.env` e rode `python -m coleta.coletor` e
+`python -m coleta.normalizacao` (seções acima). A coleta usada no relatório foi feita
+em 13/12/2026; uma nova coleta pode diferir um pouco, porque o GitHub muda
+(contas excluídas, comentários apagados).
+
+### Entrega (#16)
+
+```bash
+python -m app.entrega                    # usa o único .pdf em relatorio/
+python -m app.entrega --pdf caminho.pdf  # ou indique o PDF
+```
+
+Gera `trabalho-grafos-entrega.zip` com uma pasta `trabalho-grafos/` contendo:
+os arquivos versionados no git (código, testes, dados normalizados, docs, fontes LaTeX
+e este README), os `.gexf` gerados na hora (`saida/`, `saida/analise/`, `saida/demo/`)
+e o PDF como `relatorio/relatorio.pdf`. O `.env` e os dados brutos ficam de fora.
+O script recusa montar o pacote se `relatorio/gerado/` não corresponder aos dados
+e avisa se houver alterações não commitadas. Ao final, mostra a lista da issue #16
+conferida.
+
 ## Decisões de implementação (Etapa 1)
 
 Detalhes em [`docs/especificacao-biblioteca.md`](docs/especificacao-biblioteca.md). Resumo:
@@ -270,7 +322,7 @@ Interfaces entre as partes: `docs/contrato-etapa2.md` (aprovado no PR #17).
 | #26 | Relatório: descrição da biblioteca (seção 3) | André | ⬜ |
 | #27 | Relatório: coleta e modelagem (seção 4) | André | ⬜ |
 | #15 | Apresentação e demonstração | todos | ⬜ |
-| #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | ⬜ |
+| #16 | Empacotar a entrega (`.zip`): código, testes, dados/scripts, `.gexf`, relatório, README | João Vitor | 🔧 `python -m app.entrega` |
 
 ## Git / GitHub Classroom
 
