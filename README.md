@@ -151,16 +151,22 @@ Depois da coleta (ou com o `dados/interacoes.csv` versionado no repositório):
 python -m app.etapa2                 # menu interativo
 python -m app.etapa2 --tudo          # roda tudo sem menu e imprime (resultados do relatório)
 python -m app.etapa2 --dados tests/dados/interacoes_exemplo.csv --saida saida_exemplo
-python -m app.etapa2 --help          # --seed do Label Propagation, -k dos rankings
+python -m app.etapa2 --tudo --seeds 42   # Label Propagation com uma seed só
+python -m app.etapa2 --help          # --seeds, -k dos rankings
 ```
 
 Menu: **1** carregar dados · **2** construir os 4 grafos e mostrar vértices, arestas e
 isolados · **3** PageRank top-k (normal ou reverso, ponderado ou não) · **4** Label
-Propagation (comunidades, modularidade Q, rodadas) · **5** consultar um usuário (graus,
+Propagation (comunidades, modularidade Q, rodadas; pergunta as seeds) · **5** consultar um usuário (graus,
 PageRank e posição em cada grafo, comunidade) · **6** exportar os `.gexf` com os logins.
 
 Com os dados versionados (`dados/interacoes.csv`), `--tudo` roda em menos de um
 segundo: 10.625 interações, 1.477 usuários; o consolidado tem 2.674 arestas.
+
+O resultado do Label Propagation depende da seed (ordem de visita e desempates).
+Por isso a aplicação roda as seeds `0-9` (padrão de `--seeds`) e fica com a execução
+de maior modularidade, mostrando a faixa de Q obtida. Nas redes de revisão e
+consolidada, Q varia de cerca de 0,02 a 0,24 entre as seeds.
 
 ### Algoritmos (Etapa 2)
 

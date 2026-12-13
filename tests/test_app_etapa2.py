@@ -23,6 +23,9 @@ from app.etapa2 import (
     buscarLogin,
     consultaUsuario,
     executarTudo,
+    formatarSeeds,
+    lerSeeds,
+    lpaMelhorDe,
     menu,
     resumoGrafos,
     tabelaPageRank,
@@ -232,7 +235,7 @@ def test_menu_fluxo_completo():
             "2",                         # construir
             "3", "4", "n", "s", "3",     # PageRank consolidado, normal, ponderado, top 3
             "3", "consolidado", "s", "n", "2",  # reverso, não ponderado, top 2
-            "4", "1",                    # LPA em discussoes
+            "4", "1", "",                # LPA em discussoes, seeds padrão
             "5", "alice",                # consulta
             "6", "minha_saida",          # exportar
             "0",
@@ -314,3 +317,97 @@ def test_menu_com_modulos_reais():
     saida = _rodarMenu(s, ["2", "5", "carla", "0"])
     assert "erro" not in saida
     assert "carla (vértice 2)" in saida
+
+
+# ---------------------------------------------------------------------- #
+# Várias seeds no Label Propagation
+# ---------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    "texto, esperado",
+    [
+        ("42", (42,)),
+        ("0-9", tuple(range(10))),
+        ("1,5,7", (1, 5, 7)),
+        ("0-2, 7", (0, 1, 2, 7)),
+        ("3 - 5", (3, 4, 5)),
+        ("2,0-3", (2, 0, 1, 3)),  # repetição ignorada, fica a primeira
+    ],
+)
+def test_ler_seeds(texto, esperado):
+    assert lerSeeds(texto) == esperado
+
+
+@pytest.mark.parametrize("texto", ["", "a", "1-", "-3", "5-2", "1,,2", "1.5"])
+def test_ler_seeds_invalidas(texto):
+    with pytest.raises(ValueError):
+        lerSeeds(texto)
+
+
+def test_formatar_seeds():
+    assert formatarSeeds(tuple(range(10))) == "0-9"
+    assert formatarSeeds((42,)) == "42"
+    assert formatarSeeds((1, 5, 7)) == "1,5,7"
+    assert formatarSeeds((3, 4)) == "3,4"
+
+
+def test_lpa_melhor_de_igual_a_analise():
+    from analise import labelPropagationMelhorDe
+
+    grafos, _ = _construir(_interacoes())
+    for nome, g in grafos.items():
+        com = lpaMelhorDe(g, tuple(range(10)))
+        rotulos, q, seed = labelPropagationMelhorDe(g, list(range(10)))
+        assert (com.resultado.rotulos, com.q, com.seed) == (rotulos, q, seed), nome
+        assert com.qMin <= com.q == com.qMax
+        assert com.seeds == tuple(range(10))
+
+
+def test_lpa_melhor_de_sem_seeds():
+    grafos, _ = _construir(_interacoes())
+    with pytest.raises(ValueError, match="ao menos uma seed"):
+        lpaMelhorDe(grafos["consolidado"], ())
+
+
+def test_resumo_mostra_faixa_de_q():
+    s = _sessao()
+    s.construirGrafos()
+    texto = etapa2._textoLPA(s, "consolidado")
+    assert "a de maior Q entre 10 seeds (0-9); Q variou de" in texto
+    s.trocarSeeds((42,))
+    texto = etapa2._textoLPA(s, "consolidado")
+    assert "seed 42" in texto and "variou" not in texto
+
+
+def test_trocar_seeds_limpa_so_o_lpa():
+    s = _sessao()
+    s.construirGrafos()
+    s.lpa("consolidado")
+    pr = s.pagerank("consolidado")
+    s.trocarSeeds(s.seeds)  # mesmas seeds: mantém o cache
+    assert s._lpa
+    s.trocarSeeds((1, 2))
+    assert s._lpa == {} and s.pagerank("consolidado") is pr
+    assert s.lpa("consolidado").seeds == (1, 2)
+
+
+def test_menu_troca_seeds_e_rejeita_invalidas():
+    s = _sessao()
+    saida = _rodarMenu(s, ["2", "4", "4", "42", "4", "4", "x", "0"])
+    assert "seed 42" in saida
+    assert "erro: seeds inválidas: 'x'" in saida
+    assert s.seeds == (42,)
+
+
+def test_main_seeds(tmp_path):
+    pasta = os.path.join(str(tmp_path), "gexf")
+    codigo, out, err = _rodarMain(
+        ["--tudo", "--dados", CSV_EXEMPLO, "--saida", pasta, "--seeds", "3"]
+    )
+    assert codigo == 0, err
+    assert out.count("seed 3") == 4  # uma por rede
+
+
+def test_main_seeds_invalidas():
+    with pytest.raises(SystemExit) as e:
+        _rodarMain(["--tudo", "--seeds", "9-1"])
+    assert e.value.code == 2  # erro de argumento do argparse

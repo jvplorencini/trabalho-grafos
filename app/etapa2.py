@@ -9,6 +9,7 @@ Uso, da raiz do repositório:
     python -m app.etapa2                      # menu interativo
     python -m app.etapa2 --tudo               # roda tudo e imprime (para o relatório)
     python -m app.etapa2 --dados tests/dados/interacoes_exemplo.csv
+    python -m app.etapa2 --tudo --seeds 42    # uma seed só
     python -m app.etapa2 --help
 
 Organização: as funções de formatação (resumoGrafos, tabelaPageRank,
@@ -25,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from analise import (
+    ResultadoLPA,
     comunidades,
     grafoReverso,
     labelPropagationDetalhado,
@@ -37,7 +39,7 @@ from grafos import AbstractGraph
 DADOS_PADRAO = "dados/interacoes.csv"
 SAIDA_PADRAO = "saida"
 K_PADRAO = 10
-SEED_PADRAO = 42
+SEEDS_PADRAO = tuple(range(10))  # o LPA depende da seed: roda 0..9 e fica com o maior Q
 ORDEM_GRAFOS = ("discussoes", "issues", "revisao", "consolidado")
 
 
@@ -86,7 +88,7 @@ class Sessao:
 
     caminhoDados: str = DADOS_PADRAO
     pastaSaida: str = SAIDA_PADRAO
-    seed: int = SEED_PADRAO
+    seeds: tuple[int, ...] = SEEDS_PADRAO
     carregar: Callable = _carregarPadrao
     construir: Callable = _construirPadrao
     exportar: Callable = _exportarPadrao
@@ -125,13 +127,83 @@ class Sessao:
             self._pr[chave] = pageRank(grafoReverso(g) if reverso else g, ponderado=ponderado)
         return self._pr[chave]
 
-    def lpa(self, nome: str):
-        """(ResultadoLPA, modularidade) do grafo, com a seed da sessão."""
+    def lpa(self, nome: str) -> ComunidadesDaRede:
+        """Melhor execução do LPA entre as seeds da sessão."""
         if nome not in self._lpa:
-            g = self.grafos[nome]
-            r = labelPropagationDetalhado(g, seed=self.seed)
-            self._lpa[nome] = (r, modularidade(g, r.rotulos))
+            self._lpa[nome] = lpaMelhorDe(self.grafos[nome], self.seeds)
         return self._lpa[nome]
+
+    def trocarSeeds(self, seeds: tuple[int, ...]) -> None:
+        if seeds != self.seeds:
+            self.seeds = seeds
+            self._lpa.clear()
+
+
+# ---------------------------------------------------------------------- #
+# Label Propagation com várias seeds
+# ---------------------------------------------------------------------- #
+@dataclass(frozen=True)
+class ComunidadesDaRede:
+    """Execução do LPA escolhida entre várias seeds, com a faixa de Q obtida.
+
+    resultado  -- a execução de maior modularidade (empate: a primeira seed).
+    q, seed    -- a modularidade e a seed dessa execução.
+    qMin, qMax -- menor e maior modularidade entre todas as seeds.
+    seeds      -- as seeds executadas.
+    """
+
+    resultado: ResultadoLPA
+    q: float
+    seed: int
+    qMin: float
+    qMax: float
+    seeds: tuple[int, ...]
+
+
+def lpaMelhorDe(g: AbstractGraph, seeds: tuple[int, ...]) -> ComunidadesDaRede:
+    """Roda o LPA com cada seed e fica com a execução de maior modularidade.
+
+    Mesmo critério de analise.labelPropagationMelhorDe (incluindo o
+    desempate pela primeira seed), mas guarda também rodadas, convergência e a
+    faixa de Q, que entram no relatório.
+    """
+    if not seeds:
+        raise ValueError("informe ao menos uma seed")
+    melhor = None
+    qs = []
+    for s in seeds:
+        r = labelPropagationDetalhado(g, seed=s)
+        q = modularidade(g, r.rotulos)
+        qs.append(q)
+        if melhor is None or q > melhor[1]:
+            melhor = (r, q, s)
+    return ComunidadesDaRede(melhor[0], melhor[1], melhor[2], min(qs), max(qs), tuple(seeds))
+
+
+def lerSeeds(texto: str) -> tuple[int, ...]:
+    """Converte "0-9", "1,5,7", "0-4,42" ou "42" em uma tupla de seeds.
+
+    Intervalos incluem as duas pontas; repetições são ignoradas (fica a
+    primeira ocorrência). Lança ValueError se o texto for inválido.
+    """
+    seeds: list[int] = []
+    for parte in texto.split(","):
+        parte = parte.strip()
+        inicio, sep, fim = (x.strip() for x in parte.partition("-"))
+        if not inicio.isdigit() or (sep and not fim.isdigit()):
+            raise ValueError(f"seeds inválidas: {texto!r} (use, por exemplo, 0-9 ou 1,5,7)")
+        a, b = int(inicio), int(fim) if sep else int(inicio)
+        if a > b:
+            raise ValueError(f"intervalo de seeds invertido: {parte!r}")
+        seeds.extend(s for s in range(a, b + 1) if s not in seeds)
+    return tuple(seeds)
+
+
+def formatarSeeds(seeds: tuple[int, ...]) -> str:
+    """Forma curta: (0, 1, ..., 9) -> "0-9"; senão, lista separada por vírgula."""
+    if len(seeds) > 2 and seeds == tuple(range(seeds[0], seeds[-1] + 1)):
+        return f"{seeds[0]}-{seeds[-1]}"
+    return ",".join(map(str, seeds))
 
 
 # ---------------------------------------------------------------------- #
@@ -211,8 +283,7 @@ def tabelaPageRank(
 def resumoComunidades(
     g: AbstractGraph,
     logins: list[str],
-    resultado,
-    q: float,
+    com: ComunidadesDaRede,
     pr: list[float],
     maxComunidades: int = 10,
     maxMembros: int = 5,
@@ -220,6 +291,7 @@ def resumoComunidades(
 ) -> str:
     """Comunidades do LPA: contagem, modularidade e as maiores, cada uma
     representada pelos membros de maior PageRank."""
+    resultado = com.resultado
     grupos = comunidades(resultado.rotulos)
     isolados = {
         v for v in range(g.getVertexCount())
@@ -229,9 +301,16 @@ def resumoComunidades(
     linhas = [titulo] if titulo else []
     linhas.append(
         f"{len(reais)} comunidades (sem contar {len(isolados)} vértices isolados) · "
-        f"Q = {q:.4f} · {resultado.rodadas} rodadas · "
+        f"Q = {com.q:.4f} · {resultado.rodadas} rodadas · "
         f"{'convergiu' if resultado.convergiu else 'NÃO convergiu (parou no limite)'}"
     )
+    if len(com.seeds) == 1:
+        linhas.append(f"seed {com.seed}")
+    else:
+        linhas.append(
+            f"seed {com.seed}: a de maior Q entre {len(com.seeds)} seeds "
+            f"({formatarSeeds(com.seeds)}); Q variou de {com.qMin:.4f} a {com.qMax:.4f}"
+        )
     for i, c in enumerate(reais[:maxComunidades], start=1):
         destaque = sorted(c, key=lambda v: (-pr[v], v))[:maxMembros]
         nomes = ", ".join(logins[v] for v in destaque)
@@ -264,7 +343,7 @@ def consultaUsuario(sessao: Sessao, login: str) -> str:
         g = sessao.grafos[nome]
         pr = sessao.pagerank(nome)
         prRev = sessao.pagerank(nome, reverso=True)
-        resultado, _ = sessao.lpa(nome)
+        resultado = sessao.lpa(nome).resultado
         tamanho = resultado.rotulos.count(resultado.rotulos[v])
         linhas.append(
             f"  {nome:<12} {g.getVertexInDegree(v):>5} {g.getVertexOutDegree(v):>5} "
@@ -337,18 +416,17 @@ def _tituloPR(nome: str, reverso: bool, ponderado: bool, k: int) -> str:
 def _opcaoLPA(sessao: Sessao, entrada) -> str:
     sessao.exigirGrafos()
     nome = _escolherGrafo(sessao, entrada)
+    sessao.trocarSeeds(lerSeeds(_perguntar(entrada, "Seeds", formatarSeeds(sessao.seeds))))
     return _textoLPA(sessao, nome)
 
 
 def _textoLPA(sessao: Sessao, nome: str) -> str:
-    resultado, q = sessao.lpa(nome)
     return resumoComunidades(
         sessao.grafos[nome],
         sessao.mapa.logins,
-        resultado,
-        q,
+        sessao.lpa(nome),
         sessao.pagerank(nome),
-        titulo=f"Label Propagation — {nome} (seed {sessao.seed})",
+        titulo=f"Label Propagation — {nome}",
     )
 
 
@@ -427,6 +505,13 @@ def executarTudo(sessao: Sessao, k: int = K_PADRAO, saida: Callable = print) -> 
     saida("Gravados:\n" + "\n".join(f"  {a}" for a in arquivos))
 
 
+def _seedsArgparse(texto: str) -> tuple[int, ...]:
+    try:
+        return lerSeeds(texto)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="python -m app.etapa2",
@@ -434,12 +519,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--dados", default=DADOS_PADRAO, help=f"CSV de interações (padrão: {DADOS_PADRAO})")
     p.add_argument("--saida", default=SAIDA_PADRAO, help=f"pasta dos .gexf (padrão: {SAIDA_PADRAO})")
-    p.add_argument("--seed", type=int, default=SEED_PADRAO, help=f"seed do Label Propagation (padrão: {SEED_PADRAO})")
+    p.add_argument(
+        "--seeds",
+        type=_seedsArgparse,
+        default=SEEDS_PADRAO,
+        help="seeds do Label Propagation, como 0-9, 1,5,7 ou 42; fica a execução de "
+        f"maior modularidade (padrão: {formatarSeeds(SEEDS_PADRAO)})",
+    )
     p.add_argument("-k", type=int, default=K_PADRAO, help=f"tamanho dos rankings no --tudo (padrão: {K_PADRAO})")
     p.add_argument("--tudo", action="store_true", help="roda todas as etapas sem menu e imprime os resultados")
     args = p.parse_args(argv)
 
-    sessao = Sessao(caminhoDados=args.dados, pastaSaida=args.saida, seed=args.seed)
+    sessao = Sessao(caminhoDados=args.dados, pastaSaida=args.saida, seeds=args.seeds)
     if not args.tudo:
         menu(sessao)
         return 0
