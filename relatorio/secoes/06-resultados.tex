@@ -1,0 +1,198 @@
+% Seção 6 do relatório: resultados e discussão (#13).
+% As tabelas e o gráfico vêm de relatorio/gerado/, produzidos por: python -m app.resultados
+
+\section{Resultados e discussão}\label{sec:resultados}
+
+Todos os números desta seção são gerados por \texttt{python -m app.resultados}
+a partir dos dados versionados, com as sementes 0 a 9 no Label Propagation
+(Seção~\ref{sec:metodologia}).
+
+\subsection{Visão geral: uma rede de núcleo e periferia}
+
+A Tabela~\ref{tab:resultados-redes} resume as quatro redes. Em todas, quase
+todos os usuários ativos estão em uma única componente fracamente conexa. Na
+rede consolidada, ela reúne 93,2\% dos usuários. Os demais 100 usuários formam
+47 componentes pequenas, quase todas pares de usuários que só interagiram entre
+si, tipicamente um autor e um único comentarista.
+
+\begin{table}[ht]
+\centering
+\caption{Métricas das redes. \emph{Ativos}: usuários com alguma aresta na rede.
+\emph{Comp.}: componentes fracamente conexas. \emph{Maior}: fração dos ativos na
+maior componente. \emph{Top 1\%}: fração da força de entrada total concentrada
+no 1\% de usuários que mais recebem. $\rho_{\mathrm{vol}}$: correlação de
+Spearman entre PageRank e força de entrada. $\rho_{\mathrm{pond}}$: correlação
+entre PageRank ponderado e não ponderado.}
+\label{tab:resultados-redes}
+\small
+\input{gerado/tab-redes}
+\end{table}
+
+A participação é muito desigual. Na rede consolidada, o 1\% de usuários que
+mais recebe interações concentra 59\% de todo o peso recebido. A assimetria é
+ainda mais clara nos papéis de gestão. Na rede de gerenciamento de issues,
+apenas 18 usuários fecham issues de 314 autores diferentes. Na rede de revisão,
+78 usuários revisam ou integram PRs de 357 autores. Esse é o padrão de
+\emph{núcleo e periferia} descrito na literatura de software livre
+\cite{crowston2005}: um núcleo pequeno de mantenedores avalia e integra o
+trabalho de uma periferia ampla de contribuidores.
+
+\subsection{Quem são os colaboradores estruturalmente importantes}
+
+A Tabela~\ref{tab:resultados-pagerank} mostra os dez usuários de maior PageRank
+na rede consolidada, nos dois sentidos. A coluna \emph{Vol.} indica a posição de
+cada um quando os usuários são ordenados apenas pelo volume: força de entrada no
+sentido normal e força de saída no reverso.
+
+\begin{table}[ht]
+\centering
+\caption{Os dez maiores PageRank ponderados da rede consolidada. \emph{Normal}:
+quem atrai interações de usuários relevantes. \emph{Reverso}: quem age sobre o
+trabalho de usuários relevantes. \emph{Vol.}: posição pelo volume (força de
+entrada ou de saída).}
+\label{tab:resultados-pagerank}
+\small
+\input{gerado/tab-pagerank}
+\end{table}
+
+Os dois rankings revelam três papéis:
+
+\begin{itemize}
+  \item \textbf{Mantenedores centrais}, no topo dos dois rankings:
+  \texttt{ogrisel}, \texttt{lorentzenchr}, \texttt{jeremiedbb},
+  \texttt{lesteve} e \texttt{betatim}. Seu trabalho atrai revisões e eles são
+  os que mais revisam, integram e fecham o trabalho dos outros.
+  \item \textbf{Revisores.} \texttt{virchan} e \texttt{OmarManzoor}, por
+  exemplo, estão entre os sete primeiros no reverso, mas só em 18º e 23º no
+  sentido normal.
+  \item \textbf{Autores} cujo trabalho mobiliza o núcleo: \texttt{cakedev0},
+  o primeiro no sentido normal, é o 10º no reverso.
+\end{itemize}
+
+A direção das arestas separa, assim, papéis que uma medida sem direção
+misturaria.
+
+\subsection{Volume de participação versus importância estrutural}
+
+PageRank e volume recebido estão fortemente correlacionados
+($\rho_{\mathrm{vol}} = 0{,}86$ na rede consolidada), o que é esperado: quem
+recebe muitas interações tende a ser importante. A Figura~\ref{fig:volume}
+mostra, porém, uma dispersão grande para o mesmo volume, e o topo dos dois
+rankings difere. \texttt{lorentzenchr} é quem mais recebe interações, mas é o
+3º no PageRank. \texttt{betatim}, 11º em volume, é o 5º no PageRank, porque
+recebe interações de outros mantenedores centrais.
+
+\begin{figure}[ht]
+\centering
+\input{gerado/fig-volume}
+\caption{PageRank versus força de entrada na rede consolidada (escalas
+logarítmicas). Cada ponto é um usuário que recebeu alguma interação.}
+\label{fig:volume}
+\end{figure}
+
+Os casos extremos mostram o que o PageRank considera além do volume:
+
+\begin{itemize}
+  \item \textbf{Muito volume, PageRank baixo.} Um usuário que é o 21º em
+  volume recebido é só o 79º no PageRank:
+  157 dos 183 pontos que recebe vêm de um único mantenedor. Esse mantenedor
+  interage com outras 124 pessoas e divide entre elas a sua influência.
+  \item \textbf{Pouco volume, PageRank alto.} Dois usuários por volta da 14ª
+  posição do PageRank ficam além da 80ª em volume. Cada um recebe interações
+  de quatro pessoas, mas só age sobre o trabalho do outro, e a importância que
+  recebem circula entre os dois: uma distorção
+  conhecida do PageRank em ciclos sem outras saídas \cite{langville2006}, que
+  mostra que o método exige interpretação.
+\end{itemize}
+
+\subsection{Efeito da ponderação}
+
+A ponderação altera pouco a ordem geral, com $\rho_{\mathrm{pond}}$ entre
+0,95 e 0,99 nas quatro redes (Tabela~\ref{tab:resultados-redes}). Ela muda,
+porém, quem ocupa o topo. Sem pesos, o primeiro da rede consolidada passa a
+ser \texttt{david-cortes-intel}, que recebe interações do maior número de
+pessoas diferentes (54), mas de menor peso: sua força de entrada é 400,
+contra 2.776 de \texttt{lorentzenchr}. O PageRank ponderado favorece relações
+intensas e continuadas, e o não ponderado, a amplitude de contatos.
+Entre os dez primeiros, as duas versões têm de 7 a 10 usuários em comum
+conforme a rede.
+
+\subsection{Diferenças entre as redes}
+
+A rede de \textbf{discussões} é a mais parecida com a consolidada, pois os
+comentários são a interação mais numerosa. A rede de \textbf{gerenciamento
+de issues} é a mais distinta. Como poucos usuários fecham issues, ela é quase
+uma coleção de estrelas, e a correlação entre volume e PageRank é a menor
+($\rho_{\mathrm{vol}} = 0{,}55$). Ali, o reverso é o ranking mais
+informativo: ele identifica quem faz a triagem das issues, com \texttt{lesteve}
+em primeiro lugar. A rede de \textbf{revisão e integração} concentra o núcleo
+técnico: seus usuários mais centrais no reverso coincidem com os da
+consolidada.
+
+\subsection{Comunidades}
+
+A Tabela~\ref{tab:resultados-comunidades} resume as comunidades encontradas,
+e as redes se dividem de formas bem diferentes.
+
+\begin{table}[ht]
+\centering
+\caption{Comunidades do Label Propagation (melhor execução entre as sementes 0
+a 9). \emph{Maior} e \emph{Segunda}: fração dos usuários ativos na maior e na
+segunda maior comunidade. \emph{Faixa de $Q$}: menor e maior modularidade entre
+as sementes.}
+\label{tab:resultados-comunidades}
+\small
+\input{gerado/tab-comunidades}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Discussões.} A rede quase não se divide. Uma comunidade
+  reúne 71\% dos usuários, e a modularidade não passa de 0{,}12 em nenhuma
+  semente: a conversa atravessa todo o projeto.
+  \item \textbf{Gerenciamento de issues.} A maior modularidade
+  ($Q = 0{,}58$) reflete a estrutura em estrela, e não grupos coesos: cada
+  comunidade reúne de um a cinco usuários que fecham issues e os autores das
+  issues que eles fecharam.
+  \item \textbf{Revisão e consolidada.} O resultado depende fortemente da
+  semente: $Q$ varia de 0,02, quando um rótulo domina quase toda a rede, a
+  cerca de 0,24. Esse é o comportamento de comunidade gigante descrito na
+  literatura \cite{leung2009}. Na melhor execução, a rede consolidada se
+  divide em dois grupos grandes, com 45\% e 34\% dos usuários, cada um em torno
+  de parte do núcleo. Em um deles estão \texttt{cakedev0},
+  \texttt{lorentzenchr}, \texttt{ogrisel} e \texttt{betatim}; no outro,
+  \texttt{jeremiedbb}, \texttt{AnneBeyer}, \texttt{lesteve} e
+  \texttt{DeaMariaLeon}.
+\end{itemize}
+
+A divisão é fraca: o peso entre os dois grupos (8.580) é comparável ao peso
+interno de cada um (13.722 e 8.871). A modularidade baixa e instável indica que o núcleo do scikit-learn funciona como
+um único grupo integrado, e não como equipes separadas.
+
+\textbf{Quem conecta os grupos?} Medindo, para cada usuário, a fração do seu
+peso que liga a outras comunidades, as maiores pontes são os próprios
+mantenedores. \texttt{lesteve} e \texttt{AnneBeyer} dirigem 46\% e 47\% do
+seu peso para fora da própria comunidade, e \texttt{jeremiedbb} e
+\texttt{ogrisel}, 35\% e 33\%. O mesmo núcleo que concentra a importância é o
+que mantém o projeto conectado.
+
+\textbf{Existem comunidades isoladas?} Apenas pequenas. Além das 47
+componentes desconectadas da rede consolidada, o Label Propagation encontra 119
+comunidades com 2 a 11 usuários. Só 2 delas incluem algum dos 30 usuários de
+maior PageRank, normal ou reverso. São grupos de contribuidores à margem do núcleo.
+
+\begin{figure}[ht]
+\centering
+\IfFileExists{figuras/consolidado-gephi.png}{%
+  \includegraphics[width=0.85\linewidth]{figuras/consolidado-gephi.png}%
+}{%
+  \fbox{\parbox{0.8\linewidth}{\centering\small Visualização do Gephi a ser
+  incluída em \texttt{figuras/consolidado-gephi.png}.}}%
+}
+\caption{Rede consolidada no Gephi (layout ForceAtlas~2). Tamanho dos vértices
+proporcional ao PageRank e cores pelas comunidades do Label Propagation.}
+\label{fig:gephi}
+\end{figure}
+
+A Figura~\ref{fig:gephi} mostra a rede consolidada: um núcleo denso de
+mantenedores, cercado por uma periferia de contribuidores ligados a ele por uma
+ou poucas arestas.

@@ -1,0 +1,74 @@
+% Relatório final — Teoria de Grafos e Computabilidade (PUC Minas, 2026/2).
+%
+% Compilar com o template oficial da SBC: copie sbc-template.sty e sbc.bst
+% (do modelo da SBC ou do template "SBC Conferences" do Overleaf) para esta pasta.
+% Antes, gere as tabelas e o gráfico da Seção 6, da raiz do repositório:
+%     python -m app.resultados
+% A figura do Gephi, se existir, fica em figuras/consolidado-gephi.png.
+
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+
+\sloppy
+
+\title{Biblioteca de Grafos e Análise da Rede de Colaboração\\do scikit-learn no GitHub}
+
+% TODO (grupo): conferir os nomes completos e completar o do Filipe.
+\author{André Lages\inst{1}, Filipe\inst{1}, João Vitor Porto Lorencini\inst{1}}
+
+\address{Pontifícia Universidade Católica de Minas Gerais (PUC Minas)\\
+  Belo Horizonte -- MG -- Brasil}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a graph library for simple directed graphs, implemented in
+Python with adjacency-matrix and adjacency-list representations behind a common
+interface, and uses it to analyze one year of collaboration in the scikit-learn
+repository on GitHub: 10,625 interactions among 1,477 users, modeled as
+discussion, issue-management, code-review and consolidated networks. Weighted
+PageRank, computed on the original and on the reversed graph, separates core
+maintainers, reviewers and authors, and shows that participation volume and
+structural importance are correlated but distinct. Label Propagation reveals a
+core--periphery structure: an integrated core of maintainers, who also bridge
+the groups found, surrounded by small peripheral communities.
+\end{abstract}
+
+\begin{resumo}
+Este artigo apresenta uma biblioteca para grafos simples e direcionados,
+implementada em Python com representações por matriz e por lista de adjacência
+sob uma interface comum, e a utiliza para analisar um ano de colaboração no
+repositório scikit-learn no GitHub: 10.625 interações entre 1.477 usuários,
+modeladas como redes de discussões, gerenciamento de issues, revisão de código
+e uma rede consolidada. O PageRank ponderado, calculado no grafo original e no
+reverso, separa mantenedores centrais, revisores e autores, e mostra que volume
+de participação e importância estrutural são correlacionados, mas distintos. O
+Label Propagation revela uma estrutura de núcleo e periferia: um núcleo
+integrado de mantenedores, que também fazem a ponte entre os grupos
+encontrados, cercado por pequenas comunidades periféricas.
+\end{resumo}
+
+\input{secoes/01-introducao}
+\input{secoes/02-fundamentacao}
+\input{secoes/03-biblioteca}
+\input{secoes/04-coleta-modelagem}
+\input{secoes/05-metodologia}
+\input{secoes/06-resultados}
+\input{secoes/07-limitacoes}
+\input{secoes/08-conclusao}
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\input{secoes/10-contribuicoes}
+
+\end{document}

@@ -1,5 +1,5 @@
 % Seção 4 do relatório: coleta e modelagem (issue #27).
-% Incluir no documento principal com \input{secoes/04-coleta-modelagem}.
+% Versão condensada para o limite de páginas; detalhes em docs/ e nas docstrings de coleta/.
 
 \section{Coleta e modelagem}\label{sec:coleta}
 
@@ -7,200 +7,129 @@
 
 O repositório analisado é o \texttt{scikit-learn/scikit-learn}
 (\url{https://github.com/scikit-learn/scikit-learn}), uma das principais
-bibliotecas de aprendizado de máquina do ecossistema Python. Ele atende aos
-critérios do enunciado. É um projeto relevante e consolidado: em dezembro de
-2026 tinha cerca de 68,5~mil estrelas e 27,8~mil \emph{forks}, e está no GitHub
-desde 2010.
-A comunidade é diversa, com um núcleo de mantenedores e grande número de
-contribuidores externos. A revisão de \emph{pull requests} (PRs) é parte central
-do fluxo de trabalho, o que favorece a rede de revisão. Por fim, todos os dados
-são públicos e acessíveis pela API do GitHub.
+bibliotecas de aprendizado de máquina do ecossistema Python, no GitHub desde
+2010 e com cerca de 68,5~mil estrelas e 27,8~mil \emph{forks} em dezembro de
+2026. Ele reúne um núcleo de mantenedores e muitos contribuidores externos, tem
+a revisão de \emph{pull requests} (PRs) como parte central do fluxo de trabalho
+e todos os seus dados são públicos.
 
-O período de análise é fixo, de 1º de dezembro de 2025 a 30 de novembro de
-2026: doze meses, intervalo semiaberto
-$[\texttt{2025-12-01T00:00:00Z},\ \texttt{2026-12-01T00:00:00Z})$ em UTC. Um
-intervalo fixo, em vez de ``os últimos doze meses'', torna a coleta reprodutível.
-Uma interação entra na análise se o seu próprio instante estiver no período,
-mesmo que a issue ou o PR em que ocorreu tenha sido criado antes.
+O período é fixo, para que a coleta seja reprodutível: o intervalo semiaberto
+$[\texttt{2025-12-01},\ \texttt{2026-12-01})$ em UTC. Uma interação entra na
+análise se o seu próprio instante está no período, mesmo que a issue ou o PR em
+que ocorreu seja anterior a ele.
 
 \subsection{Coleta}
 
-A coleta usa a API GraphQL do GitHub \cite{githubgraphql}. Diferentemente da API
-REST, ela permite obter em uma única requisição uma página de issues ou PRs
-junto com as conexões necessárias à modelagem, como autores, comentários,
-fechamentos, revisões e merge. O coletor usa apenas a biblioteca padrão do Python
-e trata os problemas exigidos pelo enunciado:
+A coleta usa a API GraphQL do GitHub \cite{githubgraphql}, que devolve em uma
+requisição uma página de issues ou PRs com autores, comentários, fechamentos,
+revisões e merge. Os requisitos do enunciado foram tratados assim:
 
 \begin{itemize}
   \item \textbf{Paginação.} As issues são selecionadas pela data de
-  \emph{atualização}, e não de criação, para incluir issues antigas que tiveram
-  atividade no período. Como a consulta de PRs não oferece esse filtro, eles são
-  percorridos do mais recentemente atualizado para o mais antigo, até o
-  primeiro atualizado antes do período. Essa ordem muda durante a coleta: um PR
-  que recebe atividade pula para o topo da lista, para trás do cursor. Por isso,
-  ao fim da passada principal, o coletor revarre o topo da lista até não
-  encontrar PRs novos ou alterados.
-  \item \textbf{Limites de requisição.} Quando restam menos de 100 pontos da
-  cota da API, o coletor espera a renovação. Ele também respeita os avisos de
-  limite secundário (\texttt{Retry-After}).
-  \item \textbf{Erros.} Falhas de rede, erros 5xx e respostas parciais são
-  repetidos com espera exponencial. Se persistirem, o tamanho da página é
-  reduzido, até um item por requisição. Um erro que resiste a isso fica
-  registrado no próprio arquivo da página e nos metadados da coleta, e nunca é
-  descartado em silêncio.
-  \item \textbf{Dados ausentes.} Contas excluídas aparecem na API sem autor e
-  são mantidas assim nos dados brutos, para serem tratadas na normalização.
+  atualização, para incluir as antigas com atividade no período. Os PRs são
+  percorridos do mais recentemente atualizado para o mais antigo e revarridos
+  ao final, porque um PR atualizado durante a coleta muda de posição na lista.
+  \item \textbf{Limites e erros.} O coletor espera a renovação da cota quando
+  ela está perto de acabar. Falhas de rede e respostas parciais são repetidas
+  com espera exponencial e páginas menores. Erros que persistem ficam
+  registrados nos metadados, e nunca são descartados em silêncio.
+  \item \textbf{Armazenamento.} As respostas brutas são gravadas em cache local,
+  e uma coleta interrompida continua da última página gravada.
 \end{itemize}
 
-As respostas são gravadas sem nenhum filtro em arquivos JSON locais, uma página
-por arquivo. Se a coleta for interrompida, por exemplo pelo limite de
-requisições, ela continua da última página gravada. Uma etapa separada de
-\emph{normalização} lê esse cache, sem acessar a rede, e gera o arquivo
-\texttt{interacoes.csv}, com uma linha por interação válida, e o arquivo
-\texttt{coleta\_meta.json}, com o período, a data da coleta e as contagens de
-cada tipo de interação e de cada motivo de descarte. Esses dois arquivos são
-versionados no repositório do trabalho, de modo que todos os resultados deste
-artigo podem ser reproduzidos sem token de acesso e sem nova coleta. A coleta
-usada neste trabalho foi feita em 13 de dezembro de 2026, depois do fim do
-período.
+Uma etapa de \emph{normalização} lê o cache, sem acessar a rede, e gera o
+arquivo \texttt{interacoes.csv}, com uma linha por interação válida, e o
+\texttt{coleta\_meta.json}, com as contagens. Ambos são versionados, e os
+resultados podem ser reproduzidos sem nova coleta. A coleta foi feita em 13 de
+dezembro de 2026.
 
-\subsection{Interações consideradas}
+\subsection{Interações e casos especiais}
 
-Cada interação é um registro com o identificador do evento, o tipo, o
-\emph{ator} (quem realizou a ação), o \emph{destinatário} (o autor da issue ou do
-PR sobre o qual a ação foi feita), o artefato e o instante. A
-Tabela~\ref{tab:interacoes} mostra de onde vem cada tipo de interação.
+Cada interação registra o \emph{ator} (quem agiu), o \emph{destinatário} (o
+autor da issue ou do PR), o tipo, o artefato e o instante
+(Tabela~\ref{tab:interacoes}). A abertura de issues e PRs não gera aresta,
+pois tem um único participante: ela apenas define o autor.
 
 \begin{table}[ht]
 \centering
-\caption{Tipos de interação, origem na API e peso}
+\caption{Tipos de interação, rede e peso}
 \label{tab:interacoes}
-\begin{tabular}{|p{0.2\linewidth}|p{0.36\linewidth}|p{0.18\linewidth}|c|}
+\small
+\begin{tabular}{|l|p{0.42\linewidth}|l|c|}
 \hline
-\textbf{Interação} & \textbf{Origem e regra} & \textbf{Rede} & \textbf{Peso} \\ \hline
-Comentário & comentário na conversa de uma issue ou de um PR &
-  Discussões & 2 \\ \hline
-Fechamento de issue & evento de fechamento de uma issue; uma vez por par
-  (issue, quem fechou) & Gerenciamento de issues & 3 \\ \hline
-Revisão & revisão de PR enviada, em qualquer estado (aprovação, pedido de
-  alteração ou comentário) & Revisão e integração & 4 \\ \hline
-Merge & integração do PR, atribuída a quem a realizou &
-  Revisão e integração & 5 \\ \hline
+\textbf{Interação} & \textbf{Regra} & \textbf{Rede} & \textbf{Peso} \\ \hline
+Comentário & na conversa de uma issue ou de um PR & Discussões & 2 \\ \hline
+Fechamento & de issue; uma vez por par (issue, quem fechou) & Gerenciamento & 3 \\ \hline
+Revisão & de PR, enviada, em qualquer estado & Revisão & 4 \\ \hline
+Merge & de PR, atribuído a quem integrou & Revisão & 5 \\ \hline
 \end{tabular}
 \end{table}
 
-A \textbf{abertura} de issues e de PRs também é coletada, mas não gera aresta:
-um evento com um único participante não relaciona dois usuários. A abertura
-define quem é o autor do artefato, ou seja, o destinatário das interações
-seguintes. Por isso, a rede de gerenciamento de issues é formada pelos
-fechamentos de issues de outros usuários.
-
-Para evitar contagem dupla, foram adotadas as seguintes regras:
+Para evitar contagem dupla, cada evento entra uma única vez, pelo seu
+identificador; comentários nas linhas de código pertencem à revisão em que
+foram feitos; o fechamento de um PR por merge conta só como merge; e reabrir e
+fechar de novo a mesma issue conta uma vez. Quanto aos casos especiais:
 
 \begin{itemize}
-  \item Cada evento entra uma única vez, identificado pelo seu identificador na
-  API.
-  \item Comentários feitos dentro de uma revisão, nas linhas do código, pertencem
-  à revisão e não são contados de novo como comentários.
-  \item O fechamento de um PR por merge conta só como merge, nunca como
-  fechamento de issue. A consulta de issues da API não devolve PRs.
-  \item Uma issue reaberta e fechada de novo pela mesma pessoa conta uma única
-  vez. Fechamentos de issues diferentes contam separadamente.
-  \item Cada revisão enviada conta, mesmo que o mesmo revisor envie várias no
-  mesmo PR. Revisões iniciadas e não enviadas são ignoradas.
+  \item \textbf{Bots} são removidos, sejam os que a API identifica como tal,
+  sejam os de uma lista mantida à mão. A lista é necessária porque o
+  \texttt{scikit-learn-bot} aparece na API como usuário comum. Foram removidos
+  cinco bots, entre eles o \texttt{dependabot} e o \texttt{github-actions}.
+  \item \textbf{Contas excluídas} e \textbf{interações consigo mesmo} são
+  descartadas; estas últimas seriam laços, que o grafo não admite.
+  \item \textbf{Eventos com vários participantes:} um PR revisado por várias
+  pessoas gera uma interação de cada revisor para o autor. Menções não são
+  modeladas.
 \end{itemize}
 
-O enunciado pede também o tratamento de casos especiais:
-
-\begin{itemize}
-  \item \textbf{Usuários automatizados.} São excluídos as contas que a API
-  identifica como bot e uma lista de contas conhecidas. A lista é necessária
-  porque o \texttt{scikit-learn-bot}, um dos maiores autores de issues do
-  projeto, é uma conta comum, que a API identifica como usuário. Foram
-  encontrados e removidos cinco bots: \texttt{copilot-pull-request-reviewer},
-  \texttt{copilot-swe-agent}, \texttt{dependabot}, \texttt{github-actions} e
-  \texttt{scikit-learn-bot}.
-  \item \textbf{Contas excluídas.} Interações em que o ator ou o destinatário
-  é uma conta excluída são descartadas.
-  \item \textbf{Interações consigo mesmo.} Comentar na própria issue, fechar a
-  própria issue ou integrar o próprio PR não gera aresta, já que o grafo não
-  admite laços.
-  \item \textbf{Eventos com múltiplos participantes.} Um PR revisado por várias
-  pessoas gera uma interação de cada revisor para o autor. Menções a usuários
-  em comentários não são modeladas.
-\end{itemize}
-
-A Tabela~\ref{tab:volumes} resume o resultado da normalização. Os descartes
-fora do período referem-se apenas aos eventos presentes no cache, já que a
-coleta deixa de paginar ao sair do período. Ao todo, restaram 10.625
-interações válidas, distribuídas em 946 issues e 1.709 PRs, envolvendo 1.477
-usuários.
+A Tabela~\ref{tab:volumes} resume a normalização. Os descartes fora do período
+contam apenas os eventos presentes no cache. Restaram 10.625 interações
+válidas, em 946 issues e 1.709 PRs, envolvendo 1.477 usuários.
 
 \begin{table}[ht]
 \centering
-\caption{Interações válidas e descartadas na normalização}
+\caption{Interações válidas e eventos descartados}
 \label{tab:volumes}
+\small
 \begin{tabular}{|l|r||l|r|}
 \hline
-\multicolumn{2}{|c||}{\textbf{Interações válidas}} &
-  \multicolumn{2}{c|}{\textbf{Eventos descartados}} \\ \hline
+\multicolumn{2}{|c||}{\textbf{Válidas}} & \multicolumn{2}{c|}{\textbf{Descartadas}} \\ \hline
 Comentário & 5.146 & Fora do período & 15.515 \\
-Fechamento de issue & 481 & Interação consigo mesmo & 5.721 \\
+Fechamento & 481 & Consigo mesmo & 5.721 \\
 Revisão & 4.155 & Bot & 1.775 \\
-Merge & 843 & Conta excluída & 11 \\
- & & Duplicado & 9 \\ \hline
+Merge & 843 & Conta excluída ou duplicado & 20 \\ \hline
 \textbf{Total} & \textbf{10.625} & \textbf{Total} & \textbf{23.031} \\ \hline
 \end{tabular}
 \end{table}
 
-\subsection{Modelagem dos grafos}
+\subsection{Modelagem}
 
-Cada vértice representa um usuário do GitHub, e cada aresta direcionada
-$(u, v)$ indica que $u$ agiu sobre um artefato de autoria de $v$: a aresta vai
-sempre do \textbf{ator para o autor}. A regra segue o exemplo do enunciado, em
-que um comentário de $u$ em uma issue aberta por $v$ produz a aresta $(u, v)$.
-Com ela, o grau de entrada de um usuário mede quanto engajamento o seu trabalho
-atrai, e o grau de saída mede quanto ele age sobre o trabalho dos outros.
+Cada vértice é um usuário, e a aresta $(u, v)$ indica que $u$ agiu sobre um
+artefato de autoria de $v$: a aresta vai sempre do \textbf{ator para o autor},
+como no exemplo do enunciado. Assim, o grau de entrada mede quanto engajamento
+o trabalho de um usuário atrai, e o grau de saída, quanto ele age sobre o
+trabalho dos outros.
 
-Foram adotados os pesos sugeridos no enunciado (Tabela~\ref{tab:interacoes}),
-que crescem com o envolvimento exigido pela ação: comentar custa menos que
-revisar, e integrar um PR é a ação de maior responsabilidade. Como o grafo é
-simples, todas as interações de $u$ para $v$ de uma mesma rede são agregadas em
-uma única aresta, cujo peso é a soma dos pesos dessas interações. Assim, a
-primeira interação cria a aresta com o seu peso, e as seguintes somam o seu
-peso ao valor existente. Por exemplo, duas revisões e um merge de $u$ em PRs de
-$v$ resultam na aresta $(u, v)$ com peso $4 + 4 + 5 = 13$ na rede de revisão.
+Foram adotados os pesos sugeridos no enunciado, que crescem com o envolvimento
+exigido pela ação. Como o grafo é simples, as interações de $u$ para $v$ são
+agregadas em uma única aresta, com a soma dos pesos: duas revisões e um merge,
+por exemplo, resultam em peso $4 + 4 + 5 = 13$.
 
-São construídas quatro redes:
-
-\begin{enumerate}
-  \item \textbf{Discussões}, com os comentários;
-  \item \textbf{Gerenciamento de issues}, com os fechamentos;
-  \item \textbf{Revisão e integração}, com as revisões e os merges;
-  \item \textbf{Consolidada}, com todas as interações. Nela, o peso de cada
-  aresta é a soma dos pesos da mesma aresta nas três redes anteriores.
-\end{enumerate}
-
-As quatro redes compartilham o mesmo conjunto de vértices e os mesmos índices,
-o que permite compará-las e integrá-las. São vértices os usuários que aparecem
-como ator ou destinatário em pelo menos uma interação válida. Autores de issues
-ou PRs sem nenhuma interação válida no período não fazem parte da rede. Os
-índices são atribuídos em ordem alfabética dos logins, sem distinguir
-maiúsculas de minúsculas, de modo que a mesma coleta sempre gera os mesmos
-índices. A correspondência entre índice e login é mantida nos dois sentidos e
-usada como rótulo dos vértices na exportação para o Gephi.
-
-Uma consequência do mapa único é que um usuário que só participa de um tipo de
-interação aparece como vértice isolado nas outras redes. A
-Tabela~\ref{tab:redes} mostra o tamanho das redes resultantes.
+São construídas quatro redes: \textbf{discussões}, \textbf{gerenciamento de
+issues}, \textbf{revisão e integração} e a \textbf{consolidada}, que soma as
+três. Todas compartilham os mesmos vértices e índices, atribuídos em ordem
+alfabética dos logins, o que permite compará-las. Por isso, quem participa de
+um só tipo de interação aparece isolado nas demais redes
+(Tabela~\ref{tab:redes}).
 
 \begin{table}[ht]
 \centering
 \caption{Tamanho das redes construídas}
 \label{tab:redes}
+\small
 \begin{tabular}{|l|r|r|r|}
 \hline
-\textbf{Rede} & \textbf{Vértices} & \textbf{Arestas} & \textbf{Vértices isolados} \\ \hline
+\textbf{Rede} & \textbf{Vértices} & \textbf{Arestas} & \textbf{Isolados} \\ \hline
 Discussões & 1.477 & 2.189 & 137 \\
 Gerenciamento de issues & 1.477 & 402 & 1.161 \\
 Revisão e integração & 1.477 & 858 & 1.081 \\
@@ -208,11 +137,7 @@ Consolidada & 1.477 & 2.674 & 0 \\ \hline
 \end{tabular}
 \end{table}
 
-A interpretação e a transformação dos dados são verificadas por testes
-automatizados, sem acesso à rede. Os testes cobrem a leitura das respostas da
-API, os filtros, a deduplicação e a construção das quatro redes. Esta última é
-conferida sobre um pequeno conjunto de interações escritas à mão, com cada
-aresta e cada peso esperado calculado previamente. Além disso, a leitura do
-arquivo de interações valida cada linha e rejeita, com o número da linha,
-qualquer registro que viole as regras acima, como uma interação consigo mesmo,
-um tipo desconhecido, um evento repetido ou um instante fora do período.
+Testes automatizados, sem acesso à rede, cobrem a leitura das respostas da API,
+os filtros, a deduplicação e a construção das redes, conferida aresta a aresta
+sobre interações escritas à mão. A leitura do arquivo de interações rejeita
+qualquer linha que viole as regras acima.

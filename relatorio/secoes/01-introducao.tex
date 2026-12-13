@@ -1,0 +1,48 @@
+% Seção 1 do relatório: introdução.
+
+\section{Introdução}\label{sec:introducao}
+
+Projetos de código aberto dependem da colaboração entre pessoas que, em geral,
+nunca trabalharam juntas presencialmente. No GitHub, essa colaboração deixa
+rastros públicos: cada comentário, revisão, fechamento de issue e integração de
+código registra quem agiu sobre o trabalho de quem. Representar esses registros
+como um grafo permite estudar a comunidade com as ferramentas da teoria dos
+grafos: identificar quem ocupa posições centrais, como os participantes se
+agrupam e como os diferentes tipos de interação se relacionam.
+
+Este trabalho tem dois objetivos. O primeiro é construir uma biblioteca própria
+para grafos simples e direcionados, com a mesma interface em duas
+representações, matriz e lista de adjacência. O segundo é usar essa
+biblioteca, sem recorrer a bibliotecas prontas de grafos, para analisar a rede
+de colaboração do \texttt{scikit-learn}. O repositório foi escolhido por ser um
+projeto amplamente usado, com comunidade grande e diversa e um processo de
+revisão de código intenso. A análise cobre o período de dezembro de 2025 a
+novembro de 2026.
+
+As interações foram coletadas pela API do GitHub e organizadas em quatro redes:
+discussões, gerenciamento de issues, revisão e integração de código, e uma rede
+consolidada. Sobre elas foram aplicados dois métodos da literatura: o PageRank
+\cite{page1999}, para medir a importância estrutural de cada participante, e o
+Label Propagation \cite{raghavan2007}, para detectar comunidades. O trabalho
+busca responder a três perguntas:
+
+\begin{enumerate}
+  \item Quem são os colaboradores estruturalmente mais importantes, e o volume
+  de participação basta para identificá-los?
+  \item Como os resultados variam entre as redes de discussão, gerenciamento e
+  revisão, e qual o efeito de ponderar as interações?
+  \item A comunidade se divide em grupos? Existem grupos isolados, e quem
+  conecta os grupos?
+\end{enumerate}
+
+O restante do artigo está organizado da seguinte forma:
+
+\begin{itemize}
+  \item a Seção~\ref{sec:fundamentacao} apresenta os conceitos e os métodos;
+  \item a Seção~\ref{sec:biblioteca} descreve a biblioteca;
+  \item a Seção~\ref{sec:coleta} descreve a coleta e a modelagem das redes;
+  \item a Seção~\ref{sec:metodologia} detalha a implementação dos algoritmos;
+  \item a Seção~\ref{sec:resultados} apresenta e discute os resultados;
+  \item as Seções~\ref{sec:limitacoes} e~\ref{sec:conclusao} trazem as
+  limitações e as conclusões.
+\end{itemize}

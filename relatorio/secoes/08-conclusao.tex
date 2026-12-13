@@ -1,0 +1,42 @@
+% Seção 8 do relatório: conclusão e trabalhos futuros.
+
+\section{Conclusão}\label{sec:conclusao}
+
+O trabalho construiu uma biblioteca de grafos com duas representações de
+comportamento equivalente e a usou, sem bibliotecas externas de grafos, para
+coletar, modelar e analisar um ano de colaboração no \texttt{scikit-learn}:
+10.625 interações entre 1.477 usuários, organizadas em quatro redes. As
+respostas às perguntas da introdução são:
+
+\begin{enumerate}
+  \item \textbf{Colaboradores importantes.} A rede tem uma estrutura clara de
+  núcleo e periferia: 1\% dos usuários concentra 59\% de todo o peso recebido.
+  O PageRank, aplicado nos dois sentidos das arestas, separa três papéis:
+  mantenedores centrais, que se destacam nos dois sentidos; revisores; e
+  autores cujo trabalho mobiliza o núcleo. Volume e importância estrutural
+  estão correlacionados, mas não coincidem. A importância depende de quem
+  interage com o usuário, e não só de quanto.
+  \item \textbf{Redes e ponderação.} As redes diferem bastante: a de
+  gerenciamento de issues é uma coleção de estrelas em torno de poucos
+  responsáveis pela triagem, enquanto a de revisão concentra o núcleo técnico.
+  A ponderação preserva a ordem geral, mas muda o topo, favorecendo relações
+  intensas sobre a amplitude de contatos.
+  \item \textbf{Comunidades.} A modularidade baixa e instável das redes de
+  revisão e consolidada indica que o núcleo funciona como um único grupo
+  integrado, e não como equipes separadas. Os próprios mantenedores são as
+  principais pontes entre os grupos. As únicas comunidades isoladas são
+  pequenas e periféricas.
+\end{enumerate}
+
+Como trabalhos futuros, sugerem-se:
+
+\begin{itemize}
+  \item acompanhar a evolução das redes ao longo do tempo, por exemplo mês a
+  mês;
+  \item comparar repositórios de perfis diferentes;
+  \item medir a intermediação para identificar pontes de forma direta;
+  \item usar métodos de comunidade mais estáveis, como a agregação de várias
+  execuções do Label Propagation ou algoritmos baseados em otimização de
+  modularidade;
+  \item avaliar como outros esquemas de pesos alteram os resultados.
+\end{itemize}
