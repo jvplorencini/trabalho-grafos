@@ -27,3 +27,16 @@ saida/
 dados/*
 !dados/interacoes.csv
 !dados/coleta_meta.json
+
+# LaTeX: arquivos gerados na compilação do relatório e o zip do template
+relatorio/*.aux
+relatorio/*.bbl
+relatorio/*.blg
+relatorio/*.log
+relatorio/*.out
+relatorio/*.fls
+relatorio/*.fdb_latexmk
+relatorio/*.synctex.gz
+relatorio/main.pdf
+relatorio/*.zip
+/relatorio.zip
