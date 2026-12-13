@@ -21,9 +21,9 @@ Decisões:
   ``User``. Logins restantes que terminam em "bot" são avisados no log para
   conferência manual, mas não são removidos (pode ser uma pessoa).
 - **Versões repetidas:** um PR pode aparecer em mais de uma página do cache;
-  vale a última. Isso não conta como ``duplicado``. Se a última veio com uma
-  conexão ausente ou incompleta (erro da API), ela é completada com os eventos
-  das versões anteriores.
+  vale a última. Isso não conta como ``duplicado``. Se a última veio de uma
+  resposta parcial (página com ``erros``, conexão ausente ou incompleta), ela é
+  completada com os dados das versões anteriores.
 - **Fechamentos:** um por ``(issue, ator)``, o mais antigo dentro do período.
 - **Reviews** pendentes (não enviados) não são eventos: são ignorados, sem
   entrar nos descartes.
@@ -49,7 +49,6 @@ from coleta.coletor import (
     TIPOS_ARTEFATO,
     _lerJson,
     _paginas,
-    carregarBrutos,
     lerMetaBrutos,
 )
 from coleta.modelo import (
@@ -155,14 +154,21 @@ def _excluida(conta: dict | None) -> bool:
 
 
 def _ultimaVersao(nos: Iterable[dict], tipo: str) -> Iterable[dict]:
-    """Última versão de cada nó, sem perder eventos se ela veio parcial da API."""
+    """Última versão de cada nó, sem perder eventos se ela veio parcial da API
+    (``"parcial": true``, posto por ``_carregarNos``, ou conexão incompleta)."""
     versoes: dict[str, dict] = {}
     for no in nos:
         anterior = versoes.get(no["id"])
         if anterior is not None:
             no = dict(no)
+            parcial = no.get("parcial", False)
+            if parcial:
+                # um erro da API também zera campos simples
+                for campo in ("author", "mergedBy", "mergedAt"):
+                    if no.get(campo) is None:
+                        no[campo] = anterior.get(campo)
             for conexao in CONEXOES_POR_TIPO[tipo]:
-                if no.get(conexao) is None or no[conexao].get("incompleta"):
+                if parcial or no.get(conexao) is None or no[conexao].get("incompleta"):
                     eventos = {x["id"]: x for v in (anterior, no) for x in _itens(v, conexao)}
                     # continua "incompleta": uma 3ª versão parcial também acumula
                     no[conexao] = {"nodes": list(eventos.values()), "incompleta": True}
@@ -212,6 +218,34 @@ def suspeitosDeBot(interacoes: Iterable[Interacao]) -> list[str]:
 # ---------------------------------------------------------------------- #
 # Arquivos
 # ---------------------------------------------------------------------- #
+def _lerPagina(caminho: Path) -> dict:
+    try:
+        return _lerJson(caminho)
+    except ValueError as e:
+        raise ErroNormalizacao(f"{caminho} não é um JSON válido: {e}") from e
+
+
+def _carregarNos(tipo: str, pasta: Path) -> Iterator[dict]:
+    """Nós do cache, marcando como ``parcial`` os de páginas gravadas com erros."""
+    for caminho in _paginas(pasta, tipo):
+        pagina = _lerPagina(caminho)
+        for no in pagina["nos"]:
+            yield dict(no, parcial=True) if pagina.get("erros") else no
+
+
+def _coletadoAte(tipo: str, paginas: list[Path]) -> str | None:
+    """Instante até o qual os eventos do cache com certeza estão completos.
+
+    ``concluido_em`` não serve: uma execução posterior que só encontra tudo
+    pronto, ou que retoma do meio, o grava com a data dela.
+    """
+    if tipo == "issues":
+        # Sem revarredura: cada página vale pelo momento em que foi lida.
+        return min((_lerPagina(p)["coletado_em"] for p in paginas), default=None)
+    # PRs: a última fase percorreu tudo o que mudou até ela começar.
+    return _lerPagina(paginas[-1])["fase_iniciada_em"] if paginas else None
+
+
 def _lerMeta(pasta: Path, periodo: tuple[str, str]) -> dict:
     """``meta.json`` do cache, conferindo se a coleta terminou e cobre o período."""
     try:
@@ -236,24 +270,41 @@ def _lerMeta(pasta: Path, periodo: tuple[str, str]) -> dict:
     for tipo in TIPOS_ARTEFATO:
         paginas = _paginas(pasta, tipo)
         esperadas = meta.get("paginas", {}).get(tipo)
-        if len(paginas) != esperadas:
+        if esperadas is None or len(paginas) > esperadas:
+            raise ErroNormalizacao(
+                f"{pasta} tem páginas de {tipo} de uma coleta não concluída; "
+                "rode de novo: python -m coleta.coletor"
+            )
+        if len(paginas) < esperadas:
             raise ErroNormalizacao(
                 f"{pasta} tem {len(paginas)} páginas de {tipo}, mas o meta.json registra "
                 f"{esperadas}: cache danificado ou copiado pela metade; recolete com "
                 f"python -m coleta.coletor --refazer --tipos {tipo}"
             )
-        coletado = meta["concluido_em"][tipo]
-        if tipo == "issues":
-            # Issues não têm revarredura: numa coleta interrompida e retomada, as
-            # primeiras páginas podem ser bem mais antigas que a conclusão.
-            coletado = min([coletado] + [_lerJson(p)["coletado_em"] for p in paginas])
-        if coletado < periodo[1]:
+        coletado = _coletadoAte(tipo, paginas)
+        if coletado is not None and coletado < periodo[1]:
             log.warning("%s: há dados coletados em %s, antes do fim do período (%s); "
                         "podem faltar eventos", tipo, coletado, periodo[1])
         if meta.get("paginas_com_erros", {}).get(tipo):
             log.warning("%s: páginas gravadas com erros da API, dados possivelmente "
                         "incompletos: %s", tipo, meta["paginas_com_erros"][tipo])
     return meta
+
+
+def _trocar(temporarios: list[Path], destinos: list[Path]) -> None:
+    """Troca os dois arquivos ou nenhum: se a segunda troca falhar (no Windows,
+    basta o arquivo estar aberto em outro programa), desfaz a primeira."""
+    primeiro = destinos[0]
+    anterior = primeiro.read_bytes() if primeiro.exists() else None
+    os.replace(temporarios[0], primeiro)
+    try:
+        os.replace(temporarios[1], destinos[1])
+    except OSError:
+        if anterior is None:
+            primeiro.unlink()
+        else:
+            primeiro.write_bytes(anterior)
+        raise
 
 
 def gerarArquivos(
@@ -265,7 +316,7 @@ def gerarArquivos(
     gravados e conferidos: uma falha no meio não os estraga.
     """
     meta = _lerMeta(Path(pasta), periodo)
-    r = normalizar(carregarBrutos("issues", pasta), carregarBrutos("pulls", pasta), periodo)
+    r = normalizar(_carregarNos("issues", pasta), _carregarNos("pulls", pasta), periodo)
 
     resumo = {
         "repositorio": meta["repositorio"],
@@ -283,8 +334,7 @@ def gerarArquivos(
         with open(metaTmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(resumo, f, ensure_ascii=False, indent=2)
             f.write("\n")
-        for temporario, destino in zip(temporarios, destinos):
-            os.replace(temporario, destino)
+        _trocar(temporarios, destinos)
     finally:
         for temporario in temporarios:
             temporario.unlink(missing_ok=True)
@@ -304,6 +354,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         r = gerarArquivos(args.pasta, args.saida)
     except ErroNormalizacao as e:
+        log.error("%s", e)
+        return 1
+    except PermissionError as e:
+        log.error("sem acesso a um arquivo (está aberto em outro programa?): %s", e)
+        return 1
+    except (OSError, ValueError) as e:
         log.error("%s", e)
         return 1
     log.info("%d interações gravadas em %s: %s",

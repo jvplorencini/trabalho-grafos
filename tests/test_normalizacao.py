@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -318,7 +319,8 @@ def _cache(tmp_path, issues=(), pulls=(), coletadoEm="2026-12-15T09:00:00Z", **m
     for tipo, nos in (("issues", issues), ("pulls", pulls)):
         (pasta / tipo).mkdir(parents=True)
         (pasta / tipo / "pagina_00001.json").write_text(
-            json.dumps({"nos": list(nos), "coletado_em": coletadoEm}), encoding="utf-8")
+            json.dumps({"nos": list(nos), "coletado_em": coletadoEm,
+                        "fase_iniciada_em": coletadoEm, "erros": []}), encoding="utf-8")
     conteudo = {
         "repositorio": "dono/nome", "inicio": PERIODO[0], "fim": PERIODO[1],
         "concluido_em": {"issues": "2026-12-15T10:00:00Z", "pulls": "2026-12-15T20:00:00Z"},
@@ -372,24 +374,89 @@ def test_recorta_periodo_menor_do_mesmo_cache(tmp_path):
     assert [i.eventoId for i in r.interacoes] == ["c2"]
 
 
-def test_avisa_coleta_antes_do_fim_ou_com_erros(tmp_path, caplog):
-    pasta = _cache(
-        tmp_path,
-        concluido_em={"issues": "2026-11-01T00:00:00Z", "pulls": "2026-12-15T20:00:00Z"},
-        paginas_com_erros={"issues": [], "pulls": [3]},
-    )
+def _avisos(caplog):
+    return [x.getMessage() for x in caplog.records if x.levelname == "WARNING"]
+
+
+def test_avisa_paginas_com_erros(tmp_path, caplog):
+    pasta = _cache(tmp_path, paginas_com_erros={"issues": [], "pulls": [3]})
     gerarArquivos(pasta, tmp_path / "dados")
-    avisos = [x.getMessage() for x in caplog.records if x.levelname == "WARNING"]
-    assert len(avisos) == 2
-    assert "antes do fim do período" in avisos[0] and "[3]" in avisos[1]
+    assert len(_avisos(caplog)) == 1 and "[3]" in _avisos(caplog)[0]
 
 
-def test_avisa_issues_coletadas_antes_do_fim_e_retomadas_depois(tmp_path, caplog):
+def _pagina(pasta, tipo, numero, nos=(), **campos):
+    dados = {"nos": list(nos), "coletado_em": "2026-12-15T09:00:00Z",
+             "fase_iniciada_em": "2026-12-15T09:00:00Z", "erros": []}
+    dados.update(campos)
+    (pasta / tipo / f"pagina_{numero:05d}.json").write_text(json.dumps(dados), encoding="utf-8")
+
+
+def test_avisa_dados_coletados_antes_do_fim_mesmo_se_concluidos_depois(tmp_path, caplog):
+    # concluido_em é posterior ao fim do período, mas as páginas não são
     pasta = _cache(tmp_path, coletadoEm="2026-11-20T00:00:00Z")
     gerarArquivos(pasta, tmp_path / "dados")
-    avisos = [x.getMessage() for x in caplog.records if x.levelname == "WARNING"]
-    assert len(avisos) == 1  # PRs não: as revarreduras os atualizam
-    assert avisos[0].startswith("issues: ") and "2026-11-20" in avisos[0]
+    avisos = _avisos(caplog)
+    assert [a.split(":")[0] for a in avisos] == ["issues", "pulls"]
+    assert all("2026-11-20" in a for a in avisos)
+
+
+def test_revarredura_depois_do_fim_atualiza_os_prs_mas_nao_as_issues(tmp_path, caplog):
+    pasta = _cache(tmp_path, coletadoEm="2026-11-20T00:00:00Z", paginas={"issues": 2, "pulls": 2})
+    _pagina(pasta, "issues", 2)
+    _pagina(pasta, "pulls", 2)
+    gerarArquivos(pasta, tmp_path / "dados")
+    assert [a.split(":")[0] for a in _avisos(caplog)] == ["issues"]
+
+
+def test_pagina_com_erros_nao_apaga_dados_da_versao_anterior(tmp_path):
+    completo = _pr(1, comentarios=[_com("c1", BOB)], mergedBy=BOB, mergedAt=T)
+    pasta = _cache(tmp_path, pulls=[completo], paginas={"issues": 1, "pulls": 2})
+    _pagina(pasta, "pulls", 2, [_pr(1, autor=None, comentarios=[_com("c2", CAROL)])],
+            erros=["pulls página: FORBIDDEN"])
+    r = gerarArquivos(pasta, tmp_path / "dados")
+    assert {i.eventoId for i in r.interacoes} == {"c1", "c2", "merge/pr/1"}
+    assert _descartes(r) == {}
+
+
+def test_mais_paginas_que_o_registrado_pede_para_continuar_a_coleta(tmp_path):
+    pasta = _cache(tmp_path)
+    _pagina(pasta, "pulls", 2)
+    with pytest.raises(ErroNormalizacao, match="não concluída") as e:
+        gerarArquivos(pasta, tmp_path / "dados")
+    assert "--refazer" not in str(e.value)
+
+
+def test_falha_na_segunda_troca_desfaz_a_primeira(tmp_path, monkeypatch, caplog):
+    pasta = _cache(tmp_path, issues=[_issue(1, comentarios=[_com("c1", BOB)])])
+    saida = tmp_path / "dados"
+    trocar = os.replace
+
+    def falha(origem, destino):
+        if Path(destino).name == "coleta_meta.json":
+            raise PermissionError(13, "em uso")
+        trocar(origem, destino)
+
+    args = ["--pasta", str(pasta), "--saida", str(saida)]
+    with monkeypatch.context() as m:
+        m.setattr("coleta.normalizacao.os.replace", falha)
+        assert main(args) == 1
+    assert "aberto em outro programa" in caplog.text
+    assert list(saida.iterdir()) == []
+
+    assert main(args) == 0
+    antes = {p.name: p.read_bytes() for p in saida.iterdir()}
+    _pagina(pasta, "issues", 1, [_issue(1, comentarios=[_com("c2", BOB)])])
+    with monkeypatch.context() as m:
+        m.setattr("coleta.normalizacao.os.replace", falha)
+        assert main(args) == 1
+    assert {p.name: p.read_bytes() for p in saida.iterdir()} == antes
+
+
+def test_json_invalido_vira_mensagem_com_o_arquivo(tmp_path, caplog):
+    pasta = _cache(tmp_path)
+    (pasta / "pulls" / "pagina_00001.json").write_text("{", encoding="utf-8")
+    assert main(["--pasta", str(pasta), "--saida", str(tmp_path / "dados")]) == 1
+    assert "pagina_00001.json não é um JSON válido" in caplog.text
 
 
 def test_recusa_cache_com_paginas_faltando(tmp_path):

@@ -581,6 +581,13 @@ class Coletor:
                     meta.get(chave, {}).pop(tipo, None)
         _gravarJson(caminhoMeta, meta)
 
+    def _desmarcarConcluido(self, tipo: str) -> None:
+        """Vai gravar mais páginas: se parar no meio, o cache não passa por completo."""
+        caminhoMeta = self.pasta / "meta.json"
+        meta = _lerJson(caminhoMeta)
+        if meta.get("concluido_em", {}).pop(tipo, None) is not None:
+            _gravarJson(caminhoMeta, meta)
+
     def _marcarConcluido(self, tipo: str) -> None:
         paginas = 0
         ids = set()
@@ -665,7 +672,9 @@ class Coletor:
                 fase = self._proximaFase(tipo, fase, 0)
                 if fase is None:
                     log.info("%s: já coletado (%d páginas no cache)", tipo, len(existentes))
-                    if tipo not in lerMetaBrutos(self.pasta).get("concluido_em", {}):
+                    meta = lerMetaBrutos(self.pasta)
+                    if (tipo not in meta.get("concluido_em", {})
+                            or meta.get("paginas", {}).get(tipo) != len(existentes)):
                         self._marcarConcluido(tipo)
                     return
             else:
@@ -673,6 +682,7 @@ class Coletor:
                 iniciada = ultima.get("fase_iniciada_em")
                 log.info("%s: retomando da página %d", tipo, numero)
 
+        self._desmarcarConcluido(tipo)
         revarreduras = 0
         while fase is not None:
             numero = self._percorrerFase(tipo, fase, iniciada or self.agora(), after, numero)
