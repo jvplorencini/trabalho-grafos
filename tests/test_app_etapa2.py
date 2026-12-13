@@ -1,14 +1,16 @@
 """Testes da aplicação de terminal da Etapa 2 (app/etapa2.py).
 
-Não dependem da coleta (#8) nem da construção (#9): o carregamento e a
-construção são trocados por versões simples que seguem o formato do contrato
-(docs/contrato-etapa2.md). Usam a matriz, que já está implementada.
+A maior parte troca o carregamento e a construção por versões simples no
+formato do contrato (docs/contrato-etapa2.md), para testar a aplicação
+isolada. Os testes de ponta a ponta usam os módulos reais sobre o exemplo
+compartilhado tests/dados/interacoes_exemplo.csv.
 
     pytest -q tests/test_app_etapa2.py
 """
 
 import contextlib
 import io
+import os
 from collections import namedtuple
 from types import SimpleNamespace
 
@@ -26,6 +28,10 @@ from app.etapa2 import (
     tabelaPageRank,
 )
 from grafos import AdjacencyMatrixGraph
+
+CSV_EXEMPLO = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "dados", "interacoes_exemplo.csv"
+)
 
 Interacao = namedtuple("Interacao", "eventoId tipo ator destinatario artefatoId timestamp")
 
@@ -276,14 +282,35 @@ def test_executar_tudo():
     assert s.exportados == ["out"]
 
 
-def test_main_tudo_sem_modulos_retorna_erro():
-    # enquanto coleta/modelo.py (#8) não existe, --tudo falha com mensagem clara
-    try:
-        import coleta.modelo  # noqa: F401
-    except ModuleNotFoundError:
-        erro = io.StringIO()
-        with contextlib.redirect_stderr(erro):
-            assert etapa2.main(["--tudo", "--dados", "nao_existe.csv"]) == 1
-        assert "ainda não existe" in erro.getvalue()
-    else:
-        pytest.skip("coleta/modelo.py já existe")
+def _rodarMain(args):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        codigo = etapa2.main(args)
+    return codigo, out.getvalue(), err.getvalue()
+
+
+def test_ponta_a_ponta_no_exemplo(tmp_path):
+    # contrato: "a aplicação roda de ponta a ponta sobre o exemplo"
+    pasta = os.path.join(str(tmp_path), "gexf")
+    codigo, out, err = _rodarMain(["--tudo", "--dados", CSV_EXEMPLO, "--saida", pasta, "-k", "3"])
+    assert codigo == 0, err
+    assert "15 interações carregadas" in out
+    linhas = out.splitlines()
+    consolidado = next(l for l in linhas if l.startswith("consolidado")).split()
+    assert consolidado[1:] == ["6", "9", "0"]  # vértices, arestas, isolados
+    for nome in etapa2.ORDEM_GRAFOS:
+        assert f"Label Propagation — {nome}" in out
+        assert os.path.exists(os.path.join(pasta, f"{nome}.gexf"))
+
+
+def test_main_arquivo_inexistente_retorna_erro(tmp_path):
+    codigo, _, err = _rodarMain(["--tudo", "--dados", os.path.join(str(tmp_path), "nao.csv")])
+    assert codigo == 1
+    assert "erro:" in err
+
+
+def test_menu_com_modulos_reais():
+    s = Sessao(caminhoDados=CSV_EXEMPLO)
+    saida = _rodarMenu(s, ["2", "5", "carla", "0"])
+    assert "erro" not in saida
+    assert "carla (vértice 2)" in saida
