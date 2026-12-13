@@ -1,0 +1,289 @@
+"""Testes da aplicação de terminal da Etapa 2 (app/etapa2.py).
+
+Não dependem da coleta (#8) nem da construção (#9): o carregamento e a
+construção são trocados por versões simples que seguem o formato do contrato
+(docs/contrato-etapa2.md). Usam a matriz, que já está implementada.
+
+    pytest -q tests/test_app_etapa2.py
+"""
+
+import contextlib
+import io
+from collections import namedtuple
+from types import SimpleNamespace
+
+import pytest
+
+from app import etapa2
+from app.etapa2 import (
+    Indisponivel,
+    Sessao,
+    buscarLogin,
+    consultaUsuario,
+    executarTudo,
+    menu,
+    resumoGrafos,
+    tabelaPageRank,
+)
+from grafos import AdjacencyMatrixGraph
+
+Interacao = namedtuple("Interacao", "eventoId tipo ator destinatario artefatoId timestamp")
+
+PESOS = {"comentario": 2, "fechamento_issue": 3, "review": 4, "merge": 5}
+GRAFO_DO_TIPO = {
+    "comentario": "discussoes",
+    "fechamento_issue": "issues",
+    "review": "revisao",
+    "merge": "revisao",
+}
+
+# (tipo, ator, destinatario)
+EXEMPLO = [
+    ("comentario", "bob", "Alice"),
+    ("comentario", "carol", "Alice"),
+    ("comentario", "bob", "Alice"),
+    ("comentario", "alice2", "bob"),
+    ("fechamento_issue", "carol", "bob"),
+    ("review", "carol", "Alice"),
+    ("merge", "carol", "Alice"),
+    ("review", "dave", "erin"),
+]
+
+
+def _interacoes(linhas=EXEMPLO):
+    return [
+        Interacao(f"e{i}", tipo, a, d, f"x/{i}", "2026-01-01T00:00:00Z")
+        for i, (tipo, a, d) in enumerate(linhas)
+    ]
+
+
+def _construir(interacoes):
+    """Construção mínima conforme o contrato (substitui modelagem.construcao)."""
+    logins = sorted(
+        {x for it in interacoes for x in (it.ator, it.destinatario)},
+        key=lambda s: (s.lower(), s),
+    )
+    indice = {s: i for i, s in enumerate(logins)}
+    grafos = {n: AdjacencyMatrixGraph(len(logins)) for n in etapa2.ORDEM_GRAFOS}
+    for it in interacoes:
+        u, v = indice[it.ator], indice[it.destinatario]
+        for nome in (GRAFO_DO_TIPO[it.tipo], "consolidado"):
+            g = grafos[nome]
+            if g.hasEdge(u, v):
+                g.setEdgeWeight(u, v, g.getEdgeWeight(u, v) + PESOS[it.tipo])
+            else:
+                g.addEdge(u, v)
+                g.setEdgeWeight(u, v, PESOS[it.tipo])
+    return grafos, SimpleNamespace(logins=logins, indice=indice)
+
+
+def _sessao(**kw):
+    exportados = []
+
+    def exportar(grafos, mapa, pasta):
+        exportados.append(pasta)
+        return [f"{pasta}/{n}.gexf" for n in grafos]
+
+    s = Sessao(
+        carregar=lambda caminho: _interacoes(),
+        construir=_construir,
+        exportar=exportar,
+        **kw,
+    )
+    s.exportados = exportados
+    return s
+
+
+def _rodarMenu(sessao, respostas):
+    respostas = iter(respostas)
+    saida = []
+
+    def entrada(prompt):
+        try:
+            return next(respostas)
+        except StopIteration:
+            raise EOFError
+
+    menu(sessao, entrada, lambda *a: saida.append(" ".join(map(str, a))))
+    return "\n".join(saida)
+
+
+# ---------------------------------------------------------------------- #
+# Etapas da sessão
+# ---------------------------------------------------------------------- #
+def test_carregar_resume_por_tipo():
+    texto = _sessao().carregarDados()
+    assert "8 interações carregadas" in texto
+    assert "comentario" in texto and "4" in texto
+
+
+def test_construir_carrega_se_preciso():
+    s = _sessao()
+    texto = s.construirGrafos()
+    assert s.interacoes is not None
+    for nome in etapa2.ORDEM_GRAFOS:
+        assert nome in texto
+
+
+def test_resumo_grafos_conta_vertices_arestas_isolados():
+    grafos, _ = _construir(_interacoes())
+    linhas = resumoGrafos(grafos).splitlines()
+    # 6 usuários; consolidado: bob->Alice, carol->Alice, alice2->bob,
+    # carol->bob, dave->erin = 5 arestas, ninguém isolado
+    consolidado = next(l for l in linhas if l.startswith("consolidado")).split()
+    assert consolidado[1:] == ["6", "5", "0"]
+    # issues: só carol->bob; 4 isolados
+    issues = next(l for l in linhas if l.startswith("issues")).split()
+    assert issues[1:] == ["6", "1", "4"]
+
+
+def test_recarregar_limpa_resultados():
+    s = _sessao()
+    s.construirGrafos()
+    s.pagerank("consolidado")
+    s.carregarDados()
+    assert s.grafos is None and s._pr == {}
+
+
+def test_pagerank_em_cache():
+    s = _sessao()
+    s.construirGrafos()
+    assert s.pagerank("consolidado") is s.pagerank("consolidado")
+    assert s.pagerank("consolidado") != s.pagerank("consolidado", reverso=True)
+
+
+def test_sem_grafos_avisa():
+    with pytest.raises(Indisponivel, match="construa os grafos"):
+        consultaUsuario(_sessao(), "bob")
+
+
+def test_modulo_ausente_vira_indisponivel():
+    with pytest.raises(Indisponivel, match="naoexiste/modulo.py ainda não existe"):
+        etapa2._importar("naoexiste.modulo", "#0")
+
+
+# ---------------------------------------------------------------------- #
+# Formatação
+# ---------------------------------------------------------------------- #
+def test_tabela_pagerank_ordem_e_colunas():
+    grafos, mapa = _construir(_interacoes())
+    g = grafos["consolidado"]
+    from analise import pageRank, ranking
+
+    pr = pageRank(g)
+    linhas = tabelaPageRank(g, mapa.logins, pr, k=2, titulo="T").splitlines()
+    assert linhas[0] == "T"
+    assert len(linhas) == 4  # título + cabeçalho + 2
+    primeiro = linhas[2].split()
+    assert primeiro[1] == mapa.logins[ranking(pr)[0]] == "Alice"
+    # Alice: 2 arestas de entrada (bob, carol); força 2+2 (bob) + 2+4+5 (carol) = 15
+    assert primeiro[3:] == ["2", "15"]
+
+
+def test_tabela_pagerank_reverso_mostra_saida():
+    grafos, mapa = _construir(_interacoes())
+    g = grafos["consolidado"]
+    from analise import grafoReverso, pageRank, ranking
+
+    pr = pageRank(grafoReverso(g))
+    linhas = tabelaPageRank(g, mapa.logins, pr, k=1, reverso=True).splitlines()
+    assert "grau saída" in linhas[0] and "força saída" in linhas[0]
+    v = ranking(pr)[0]
+    assert linhas[1].split()[3:] == [str(g.getVertexOutDegree(v)), f"{sum(g.getEdgeWeight(v, x) for x in g.getSuccessors(v)):g}"]
+    # carol age em 2 arestas (Alice e bob): 2+4+5 + 3 = 14
+    assert linhas[1].split()[1] == "carol" and linhas[1].split()[3:] == ["2", "14"]
+
+
+def test_buscar_login_ignora_maiusculas_sem_ambiguidade():
+    _, mapa = _construir(_interacoes())
+    assert buscarLogin(mapa, "Alice") == mapa.indice["Alice"]
+    assert buscarLogin(mapa, "alice") == mapa.indice["Alice"]
+    assert buscarLogin(mapa, "ninguem") is None
+    ambiguo = SimpleNamespace(logins=["Ana", "ana"], indice={"Ana": 0, "ana": 1})
+    assert buscarLogin(ambiguo, "ANA") is None
+    assert buscarLogin(ambiguo, "ana") == 1
+
+
+def test_consulta_usuario():
+    s = _sessao()
+    s.construirGrafos()
+    texto = consultaUsuario(s, "carol")
+    assert texto.startswith("carol (vértice")
+    for nome in etapa2.ORDEM_GRAFOS:
+        assert nome in texto
+    assert "não está na rede" in consultaUsuario(s, "zzz")
+
+
+# ---------------------------------------------------------------------- #
+# Menu
+# ---------------------------------------------------------------------- #
+def test_menu_fluxo_completo():
+    s = _sessao()
+    saida = _rodarMenu(
+        s,
+        [
+            "1", "",                     # carregar (caminho padrão)
+            "2",                         # construir
+            "3", "4", "n", "s", "3",     # PageRank consolidado, normal, ponderado, top 3
+            "3", "consolidado", "s", "n", "2",  # reverso, não ponderado, top 2
+            "4", "1",                    # LPA em discussoes
+            "5", "alice",                # consulta
+            "6", "minha_saida",          # exportar
+            "0",
+        ],
+    )
+    assert "8 interações carregadas" in saida
+    assert "PageRank — consolidado (normal, ponderado) — top 3" in saida
+    assert "PageRank — consolidado (reverso, não ponderado) — top 2" in saida
+    assert "Label Propagation — discussoes" in saida
+    assert "Alice (vértice" in saida
+    assert "minha_saida/consolidado.gexf" in saida
+    assert s.exportados == ["minha_saida"]
+    assert "erro" not in saida
+
+
+def test_menu_erros_nao_derrubam():
+    saida = _rodarMenu(
+        _sessao(),
+        ["9", "3", "2", "3", "99", "3", "4", "n", "s", "abc", "0"],
+    )
+    assert "opção inválida: '9'" in saida
+    assert "erro: construa os grafos primeiro" in saida
+    assert "erro: grafo inválido: '99'" in saida
+    assert "erro: invalid literal" in saida  # k não numérico
+
+
+def test_menu_termina_com_eof():
+    assert "Rede de colaboração" in _rodarMenu(_sessao(), [])
+
+
+def test_menu_dependencia_ausente():
+    def carregar(caminho):
+        raise Indisponivel("coleta/modelo.py ainda não existe (#8)")
+
+    s = Sessao(carregar=carregar)
+    assert "erro: coleta/modelo.py ainda não existe (#8)" in _rodarMenu(s, ["1", "", "0"])
+
+
+def test_executar_tudo():
+    s = _sessao(pastaSaida="out")
+    linhas = []
+    executarTudo(s, k=3, saida=linhas.append)
+    texto = "\n".join(linhas)
+    for nome in etapa2.ORDEM_GRAFOS:
+        assert f"Label Propagation — {nome}" in texto
+        assert f"PageRank — {nome} (reverso, não ponderado) — top 3" in texto
+    assert s.exportados == ["out"]
+
+
+def test_main_tudo_sem_modulos_retorna_erro():
+    # enquanto coleta/modelo.py (#8) não existe, --tudo falha com mensagem clara
+    try:
+        import coleta.modelo  # noqa: F401
+    except ModuleNotFoundError:
+        erro = io.StringIO()
+        with contextlib.redirect_stderr(erro):
+            assert etapa2.main(["--tudo", "--dados", "nao_existe.csv"]) == 1
+        assert "ainda não existe" in erro.getvalue()
+    else:
+        pytest.skip("coleta/modelo.py já existe")
