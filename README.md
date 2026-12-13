@@ -221,7 +221,7 @@ Legenda: ⬜ a fazer · 🔧 em andamento · ✅ concluído.
 | #3 | Lista de adjacência | André | `grafos/adjacency_list_graph.py` | ✅ PR #25 |
 | #4 | Validações na base, demonstração, testes e README | João Vitor | `grafos/abstract_graph.py`, `app/demo.py`, `tests/test_graphs.py`, `README.md` | ✅ PR #1 |
 | #5 | Revisar e mergear os PRs; `pytest` todo verde | todos | — | ✅ |
-| #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | André | — | ⬜ |
+| #6 | Conferir os `.gexf` no Gephi e a versão do GEXF | André | `.gitignore`, `docs/especificacao-biblioteca.md` | ✅ |
 
 Com a matriz e a lista implementadas, os testes passam nas duas representações.
 
@@ -237,9 +237,11 @@ Com a matriz e a lista implementadas, os testes passam nas duas representações
 
 **Fechamento da Etapa 1 (todos):**
 - [x] `pytest -q` todo verde e `python -m app.demo` rodando sem erro.
-- [ ] Abrir os `.gexf` de `saida/` no Gephi e conferir direção e pesos; decidir a
-  versão do GEXF (1.2draft vs 1.3) conforme o Gephi usado.
-- [ ] Decidir se `saida/` vai para o `.gitignore`.
+- [x] Abrir o `.gexf` da demo no Gephi Lite e conferir direção e pesos (o da matriz e o
+  da lista são idênticos).
+- [x] Versão do GEXF: fica a 1.2draft (motivo em `docs/especificacao-biblioteca.md`).
+- [x] `saida/` está no `.gitignore`: os `.gexf` são gerados de novo pela demo e pela
+  aplicação. Na entrega (#16), gerar e incluir no `.zip`.
 
 ### Etapa 2
 

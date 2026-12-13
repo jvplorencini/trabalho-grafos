@@ -36,7 +36,7 @@
 
 ## A confirmar (grupo/professor)
 
-- Versão do GEXF conforme o Gephi usado.
+- Nada pendente (GEXF 1.2draft confirmado; ver `especificacao-biblioteca.md`).
 
 ## Processo de equipe e entrega
 

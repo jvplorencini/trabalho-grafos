@@ -109,7 +109,13 @@ def exportToGEPHI(self, path: str, labels: list[str] | None = None) -> None:
     # labels[i] = rótulo do vértice i; se None, usa o índice.
     # len(labels) != numVertices -> ValueError.
 ```
-Gerar com `xml.etree.ElementTree` (stdlib — escape de XML grátis). Namespace: `http://www.gexf.net/1.2draft`, `version="1.2"` (amplo suporte no Gephi). **A confirmar:** usar 1.3 se o Gephi do grupo exigir.
+Gerar com `xml.etree.ElementTree` (stdlib — escape de XML grátis). Namespace: `http://www.gexf.net/1.2draft`, `version="1.2"`.
+
+**Versão (decisão): 1.2draft.** O importador do Gephi (`ImporterGEXF.java`) reconhece as versões 1.0 a 1.3 no 0.9.2, no 0.10.1 e no 0.11.4 (a mais recente em dez/2026). Nada do que exportamos (direção, rótulo, peso de aresta e um atributo de vértice) depende da 1.3, então a 1.2 serve sem mudar o código.
+
+**Conferência (dez/2026):** o `.gexf` da demo foi aberto no Gephi Lite (versão web). Os 5 nós, os rótulos, a direção e o peso das 5 arestas e o peso dos vértices (`v3` = 7, demais 0) saíram como esperado. No Gephi desktop, a compatibilidade foi verificada só pela leitura do código do importador.
+
+**Aresta com peso 0:** a biblioteca aceita, mas o Gephi 0.11.4 **descarta** essas arestas ao importar (`ImportContainerImpl.verify()`) e registra um erro no relatório de importação. Não afeta a Etapa 2, em que todo peso é ≥ 2.
 
 Plano B (CSV): `nodes.csv` (`Id,Label,Weight`) + `edges.csv` (`Source,Target,Type,Weight` com `Type=Directed`).
 
@@ -124,4 +130,4 @@ Ferramentas: `abc.ABC`/`abstractmethod`, `pytest`, `numpy` opcional para a matri
 
 ## Decisões a confirmar
 
-- Versão do GEXF (1.2draft vs 1.3), conforme o Gephi usado.
+Nenhuma pendente (versão do GEXF decidida acima: 1.2draft).

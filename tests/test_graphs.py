@@ -380,6 +380,7 @@ GEXF_NS = {"g": "http://www.gexf.net/1.2draft"}
 
 def _ler_gexf(path):
     raiz = ET.parse(path).getroot()
+    assert raiz.get("version") == "1.2"      # versão decidida na #6
     grafo = raiz.find("g:graph", GEXF_NS)
     nos = grafo.findall("g:nodes/g:node", GEXF_NS)
     arestas = grafo.findall("g:edges/g:edge", GEXF_NS)

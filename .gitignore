@@ -17,6 +17,9 @@ env/
 # Segredos (token do GitHub na Etapa 2)
 .env
 
+# Grafos exportados (.gexf): gerados de novo por app.demo e app.etapa2
+saida/
+
 # Dados da coleta: os brutos ficam fora; interacoes.csv e coleta_meta.json
 # entram no repositório para reproduzir sem token (docs/contrato-etapa2.md).
 # Precisa ser dados/* e não dados/: o git não "des-ignora" arquivos dentro
