@@ -1,0 +1,133 @@
+% Seção 2 do relatório: fundamentação teórica.
+% Incluir no documento principal com \input{secoes/02-fundamentacao}.
+% As equações do PageRank e da modularidade estão na Seção 5 (eq:pagerank, eq:modularidade);
+% aqui ficam os conceitos, sem repeti-las.
+
+\section{Fundamentação teórica}\label{sec:fundamentacao}
+
+\subsection{Redes de colaboração em projetos de código aberto}
+
+Uma rede de colaboração representa pessoas como vértices e as relações de
+trabalho entre elas como arestas. Em projetos de código aberto hospedados no
+GitHub, essas relações ficam registradas publicamente: quem comenta, revisa,
+fecha ou integra o trabalho de quem. A plataforma torna visível a atividade de
+cada participante, e essa transparência influencia como os desenvolvedores
+avaliam e coordenam as contribuições uns dos outros \cite{dabbish2012}.
+
+Estudos sobre o desenvolvimento de software livre descrevem uma estrutura de
+\emph{núcleo e periferia}. Um pequeno grupo de desenvolvedores centrais concentra
+a maior parte da atividade e das decisões, cercado por um número muito maior de
+contribuidores ocasionais, que reportam problemas ou enviam poucas contribuições
+\cite{crowston2005}. Essa estrutura orienta as perguntas deste trabalho: quem
+ocupa o núcleo, se ele se divide em grupos e se os papéis de quem produz e de
+quem avalia contribuições são distintos.
+
+\subsection{Conceitos de grafos utilizados}
+
+As redes deste trabalho são grafos \textbf{simples, direcionados e
+ponderados}. Uma aresta $(u, v)$ indica que $u$ agiu sobre um artefato de $v$,
+e o seu peso acumula a intensidade dessas ações. Em grafos ponderados,
+distinguem-se duas medidas locais \cite{barrat2004}:
+
+\begin{itemize}
+  \item o \textbf{grau}, que conta as arestas de um vértice;
+  \item a \textbf{força}, que soma os pesos dessas arestas.
+\end{itemize}
+
+Com a direção adotada, o grau de entrada de um usuário conta quantas pessoas
+interagiram com o seu trabalho, enquanto a força de entrada mede também a
+intensidade dessas interações. Ambas são medidas de \emph{volume}: dependem só
+dos vizinhos imediatos e não levam em conta quem são esses vizinhos.
+
+O grafo \textbf{reverso} tem os mesmos vértices e as mesmas arestas em sentido
+oposto. Ele permite aplicar a mesma medida sob o ponto de vista contrário: no
+grafo original, a medida favorece quem recebe interações; no reverso, quem as
+realiza. Um grafo é \textbf{fracamente conexo} se, ignorando a direção das
+arestas, há caminho entre quaisquer dois vértices. Redes reais de interação são
+\textbf{esparsas}, com número de arestas muito menor que o número de pares de
+vértices, o que torna preferíveis os algoritmos cujo custo cresce com o número
+de arestas.
+
+\subsection{Centralidade e PageRank}
+
+Medidas de centralidade atribuem a cada vértice um valor de importância
+estrutural. O grau é a mais simples, mas trata todas as conexões como
+equivalentes. As medidas espectrais partem de uma ideia recursiva: um vértice é
+importante se recebe conexões de vértices importantes. Assim, a importância
+estrutural se afasta do simples volume de participação.
+
+O PageRank \cite{page1999} formaliza essa ideia como um passeio aleatório. Um
+``surfista'' caminha pelo grafo seguindo as arestas de saída e, com
+probabilidade $1-d$, salta para um vértice qualquer. O fator $d$, chamado de
+\emph{fator de amortecimento}, costuma ser 0,85. O PageRank de um vértice é a
+fração do tempo que o surfista passa nele no longo prazo, ou seja, a
+distribuição estacionária dessa cadeia de Markov. Em grafos ponderados, o
+surfista escolhe cada aresta com probabilidade proporcional ao seu peso
+(Equação~\ref{eq:pagerank}).
+
+O salto aleatório garante que todo vértice alcance qualquer outro. Pelo teorema
+de Perron--Frobenius, a distribuição estacionária então existe, é única e pode
+ser obtida pelo método da potência: parte-se de uma distribuição qualquer e
+aplica-se a transição repetidamente. A convergência é geométrica, com taxa
+limitada por $d$ \cite{langville2006}. Vértices sem arestas de saída exigem
+tratamento próprio, porque o surfista não teria para onde ir. A solução usual
+é fazê-lo saltar para um vértice qualquer \cite{langville2006}, e foi a adotada
+neste trabalho.
+
+Uma alternativa conhecida é o HITS \cite{kleinberg1999}, que calcula dois
+valores por vértice, \emph{hub} e \emph{autoridade}. O PageRank produz um único
+valor, e a pergunta inversa, sobre quem age sobre o trabalho dos outros, é
+respondida aplicando-o ao grafo reverso. Na rede de colaboração, com arestas
+do ator para o autor, o PageRank destaca os autores cujo trabalho atrai
+interações de participantes também relevantes. No grafo reverso, destaca quem
+revisa, integra e fecha o trabalho de participantes relevantes.
+
+\subsection{Comunidades, modularidade e Label Propagation}
+
+Uma \textbf{comunidade} é um conjunto de vértices mais densamente conectados
+entre si do que com o restante da rede \cite{girvan2002,fortunato2010}. A
+\textbf{modularidade} \cite{newman2004} mede a qualidade de uma divisão em
+comunidades. Ela compara a fração de peso das arestas internas às comunidades
+com a fração esperada se as arestas fossem distribuídas ao acaso, preservando a
+força de cada vértice (Equação~\ref{eq:modularidade}). Valores próximos de zero
+indicam uma divisão que não supera o acaso, e valores acima de cerca de 0,3
+costumam indicar estrutura de comunidades significativa \cite{newman2004}. A
+medida tem limitações conhecidas. Uma delas é o \emph{limite de resolução}: em
+redes grandes, comunidades pequenas podem não ser detectadas, porque juntá-las
+aumenta a modularidade \cite{fortunato2007}.
+
+O \textbf{Label Propagation} \cite{raghavan2007} detecta comunidades sem
+otimizar explicitamente nenhuma medida. Cada vértice começa com um rótulo
+próprio e, repetidamente, adota o rótulo predominante entre os vizinhos.
+Grupos densos convergem rapidamente para um rótulo comum, enquanto as poucas
+arestas entre grupos não bastam para propagá-lo adiante. O algoritmo para
+quando todo vértice já tem o rótulo predominante na sua vizinhança. Cada
+iteração custa tempo linear no número de arestas, e poucas iterações bastam na
+prática, o que torna o método adequado a redes grandes.
+
+Em contrapartida, o resultado não é único: depende da ordem em que os vértices
+são atualizados e de como os empates são resolvidos. Os autores sugerem
+executar o método várias vezes \cite{raghavan2007}. Em algumas redes, ele
+também tende a formar uma \emph{comunidade gigante}, porque um rótulo se espalha
+por quase todo o grafo \cite{leung2009}. Por isso, a modularidade é usada neste
+trabalho para avaliar e comparar as divisões encontradas.
+
+\subsection{Escolha dos métodos}
+
+O PageRank e o Label Propagation foram escolhidos por três motivos:
+
+\begin{itemize}
+  \item \textbf{Perguntas complementares.} O primeiro mede a importância de
+  cada participante, e o segundo revela a estrutura de grupos da rede.
+  \item \textbf{Uso dos pesos e da direção.} Ambos usam os pesos de forma
+  natural, o que permite avaliar como a ponderação altera os resultados. O
+  PageRank também explora a direção das arestas.
+  \item \textbf{Custo.} O custo de ambos cresce linearmente com o número de
+  arestas a cada iteração.
+\end{itemize}
+
+Alternativas como a centralidade de intermediação, cujo melhor algoritmo exato
+custa $O(nm)$ \cite{brandes2001}, e o método de Girvan--Newman
+\cite{girvan2002}, que a recalcula a cada aresta removida, responderiam mais
+diretamente quais usuários fazem a ponte entre grupos. No entanto, têm custo
+bem maior.
